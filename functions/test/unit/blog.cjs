@@ -126,3 +126,33 @@ test('deleted seeds disappear from RSS and direct addresses',async()=>{
   assert.equal((await request(handler,'/read/?id='+id)).status,404);
  } finally {await rm(site,{recursive:true,force:true});}
 });
+
+test('home intro is public, editable by its owner, and rejects stale updates', async () => {
+  const {handler} = fixture();
+  const path = '/api/profile';
+  const initial = (await request(handler, path)).body;
+  assert.equal(initial.headline, '오늘도 코딩하는 낙타.');
+  const body = {...initial, headline:'새로운 소개', description:'첫 줄\n둘째 줄'};
+  assert.equal((await request(handler, path, {method:'PUT', body})).status, 401);
+  assert.equal((await request(handler, '/mypage/')).status, 302);
+  assert.equal((await request(handler, path, {method:'PUT', cookie:'owner', body:{...body, headline:' '}})).status, 400);
+  const saved = await request(handler, path, {method:'PUT', cookie:'owner', body});
+  assert.equal(saved.status, 200);
+  assert.deepEqual((await request(handler, path)).body, {...body, revision:1});
+  assert.equal((await request(handler, path, {method:'PUT', cookie:'owner', body})).status, 409);
+  assert.equal((await request(handler, '/api/posts?id=homepage')).status, 404);
+});
+
+test('visual formatting survives draft and publication without changing legacy bodies', async () => {
+  const data = records(memoryDb());
+  const html = '<p><strong>굵게</strong> <span style="color:#24579a">파랑</span> <mark style="background-color:#fff09e">강조</mark> <a href="https://example.com">링크</a></p>';
+  await data.save('formatted', {...draft, bodyFormat:'html', body:html});
+  assert.equal((await data.read('formatted',true)).bodyFormat,'html');
+  await assert.rejects(data.read('formatted',false), {status:404});
+  await data.save('formatted', {...draft, bodyFormat:'html', body:html, revision:1, action:'publish'});
+  assert.equal((await data.read('formatted',false)).body,html);
+  await assert.rejects(data.save('empty', {...draft, bodyFormat:'html', body:'<p><br></p>', action:'publish'}), {status:400});
+  const legacy = await data.read(seeds[0].slug,true);
+  assert.equal(legacy.body,seeds[0].body);
+  assert.equal(legacy.bodyFormat,undefined);
+});

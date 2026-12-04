@@ -1,5 +1,6 @@
 const { resolve, sep } = require('node:path');
 const { stat } = require('node:fs/promises');
+const { homepageProfile } = require('./profile');
 const RSS = require('rss');
 const { records, BlogError } = require('./repository');
 
@@ -36,9 +37,18 @@ function createBlogHandler({auth,db,ownerEmail,isEmulator=false,site=resolve(__d
       }
       const owner=await authenticated(req);
       if (req.path === '/api/session' && req.method==='GET') return res.json({owner});
-      if (!owner && (req.path === '/api/editor' || /^\/editor\/?$/.test(req.path))) {
+      if (!owner && (req.path === '/api/editor' || /^\/(editor|mypage)\/?$/.test(req.path))) {
         if (req.path.startsWith('/api/')) throw new BlogError(401,'소유자 로그인이 필요합니다.');
         return res.redirect(302,'/login/?next='+encodeURIComponent(req.originalUrl));
+      }
+      if (req.path === '/api/profile') {
+        const profile = homepageProfile(db);
+        if (['GET', 'HEAD'].includes(req.method)) return res.json(await profile.read());
+        if (req.method === 'PUT') {
+          if (!owner) throw new BlogError(401, '소유자 로그인이 필요합니다.');
+          return res.json(await profile.save(req.body));
+        }
+        throw new BlogError(405, '지원하지 않는 요청입니다.');
       }
       const data=records(db);
       if (req.path === '/api/posts' || req.path === '/api/editor') {

@@ -31,7 +31,7 @@ export default function App({ Component, pageProps }) {
       </nav>
     </div></header>
     <main id="main"><Component {...pageProps} /></main>
-    <footer><div className="shell bar"><small>© 2026 CodingNakta</small><span><a href="/feed.xml">RSS</a>{session?.owner && <> · <button className="logout" onClick={async () => {
+    <footer><div className="shell bar"><small>© 2026 CodingNakta</small><span><a href="/feed.xml">RSS</a>{session?.owner && <> · <Link href="/mypage/">마이페이지</Link> · <button className="logout" onClick={async () => {
       const result = await fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       if (result.ok) location.assign('/');
     }}>로그아웃</button></>}{session && !session.owner && <> · <Link href="/login/?next=%2Feditor%2F">관리자 로그인</Link></>}</span></div></footer>

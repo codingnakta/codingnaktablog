@@ -53,3 +53,28 @@ test('seed deletion and unpublication persist in Firestore without resurrecting 
     assert.ok(!(await data.list(true)).some(p=>p.id===seed.slug));
   } finally {await ref.delete();await db.terminate();await deleteApp(app);}
 });
+
+test('home intro and formatted posts persist independently in Firestore', async () => {
+  assert.ok(process.env.FIRESTORE_EMULATOR_HOST);
+  const { homepageProfile } = require('../profile');
+  const app = initializeApp({projectId:'demo-codingnakta'}, 'intro-and-rich-text');
+  const db = getFirestore(app);
+  try {
+    const profile = homepageProfile(db);
+    const initial = await profile.read();
+    const next = {...initial, headline:'저장한 제목', description:'첫 줄\n둘째 줄'};
+    const saved = await profile.save(next);
+    assert.deepEqual(await homepageProfile(db).read(), saved);
+    await assert.rejects(profile.save(next), {status:409});
+
+    const id = 'rich-' + crypto.randomUUID();
+    const html = '<p><strong>기록</strong> <mark style="background-color:#fff09e">강조</mark></p>';
+    await records(db).save(id, {title:'에디터',summary:'',tags:[],revision:0,action:'publish',bodyFormat:'html',body:html});
+    const published = await records(db).read(id, false);
+    assert.equal(published.bodyFormat, 'html');
+    assert.equal(published.body, html);
+  } finally {
+    await db.terminate();
+    await deleteApp(app);
+  }
+});

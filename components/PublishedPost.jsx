@@ -13,6 +13,6 @@ export default function PublishedPost({ id }) {
     <div className="detailhead"><Tags tags={data.tags} linked /><h1>{data.title}</h1>
       <p>{data.summary}</p><small>{data.date}</small></div>
     {error && <p role="status">최신 내용을 불러오지 못했어요.</p>}
-    <ArticleBody body={data.body} />
+    <ArticleBody bodyFormat={data.bodyFormat} body={data.body} />
   </article>;
 }
