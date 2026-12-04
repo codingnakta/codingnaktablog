@@ -1,0 +1,89 @@
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useResource, requestJson } from '../lib/live';
+import ArticleBody from '../components/ArticleBody';
+
+const fresh = () => ({ id:crypto.randomUUID(), revision:0, title:'', summary:'', tagText:'', body:'', live:false });
+
+function Studio() {
+  const [doc,setDoc] = useState(null);
+  const [list,setList] = useState([]);
+  const [busy,setBusy] = useState(false);
+  const [dirty,setDirty] = useState(false);
+  const [preview,setPreview] = useState(false);
+  const [notice,setNotice] = useState('');
+  const [publishedUrl,setPublishedUrl] = useState('');
+  const saving = useRef(false);
+  useEffect(() => {
+    setDoc(fresh());
+    requestJson('/api/editor').then(setList).catch(e=>setNotice(e.message));
+  }, []);
+  useEffect(() => {
+    if (!dirty) return;
+    function warn(event) { event.preventDefault(); event.returnValue = ''; }
+    window.addEventListener('beforeunload',warn);
+    return () => window.removeEventListener('beforeunload',warn);
+  },[dirty]);
+
+  function update(field,value) {
+    setDoc(current=>({...current,[field]:value}));
+    setDirty(true); setNotice(''); setPublishedUrl('');
+  }
+  async function open(id) {
+    if (saving.current || (dirty && !window.confirm('저장하지 않은 내용을 닫을까요?'))) return;
+    setBusy(true);setNotice('');
+    try {
+      let next;
+      if (id) {
+        const data=await requestJson('/api/editor?id='+encodeURIComponent(id));
+        next={...data, tagText:data.tags.join(', ')};
+      } else next=fresh();
+      setDoc(next);setDirty(false);setPreview(false);setPublishedUrl('');
+    } catch(e) { setNotice(e.message); }
+    finally { setBusy(false); }
+  }
+  async function save(action) {
+    if (saving.current || !doc) return;
+    saving.current=true;setBusy(true);setNotice('');
+    try {
+      const payload={ ...doc, tags:doc.tagText.split(',').map(t=>t.trim()).filter(Boolean), action };
+      const saved=await requestJson('/api/editor?id='+encodeURIComponent(doc.id),{
+        method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
+      });
+      const live=doc.live || action==='publish';
+      setDoc({...doc,revision:saved.revision,live});setDirty(false);
+      setList(current=>[{id:doc.id,title:doc.title,live},...current.filter(item=>item.id!==doc.id)]);
+      setNotice(action==='publish'?'발행했어요.':'임시저장했어요.');
+      setPublishedUrl(action==='publish'?saved.url:'');
+    } catch(e) {setNotice(e.message);}
+    finally {saving.current=false;setBusy(false);}
+  }
+  return <section className="shell page studio">
+    <div className="studiohead"><h1>글쓰기</h1><button disabled={busy} onClick={()=>open(null)}>새 글</button></div>
+    <div className="studio-grid">
+      <aside><h2>내 글</h2><ul>{list.map(item=><li key={item.id}>
+        <button disabled={busy} aria-current={item.id===doc?.id?'true':undefined} onClick={()=>open(item.id)}>
+          <span>{item.title || '제목 없는 글'}</span><small>{item.live?'발행됨':'임시저장'}</small>
+        </button></li>)}</ul></aside>
+      {doc && <div><fieldset disabled={busy}>
+        <label>제목<input value={doc.title} maxLength={160} onChange={e=>update('title',e.target.value)} placeholder="글 제목" /></label>
+        <label>한 줄 소개<input value={doc.summary} maxLength={600} onChange={e=>update('summary',e.target.value)} /></label>
+        <label>태그<input value={doc.tagText} onChange={e=>update('tagText',e.target.value)} placeholder="React, 개발 기록" /></label>
+        <div className="edit-tabs"><button aria-pressed={!preview} onClick={()=>setPreview(false)}>본문 작성</button>
+        <button aria-pressed={preview} onClick={()=>setPreview(true)}>미리보기</button></div>
+        {preview ? <div className="draft-preview"><h2>{doc.title || '제목 없는 글'}</h2><ArticleBody body={doc.body || '아직 작성한 본문이 없어요.'} /></div> :
+        <textarea aria-label="Markdown 본문" value={doc.body} maxLength={120000} placeholder="Markdown으로 내용을 작성하세요." onChange={e=>update('body',e.target.value)} />}
+        <div className="edit-actions"><small>{busy?'처리 중…':dirty?'저장하지 않은 변경 사항':''}</small>
+        <button onClick={()=>save('draft')}>임시저장</button><button className="primary" disabled={!doc.title.trim() || !doc.body.trim()} onClick={()=>save('publish')}>{doc.live?'수정 발행':'발행'}</button></div>
+      </fieldset></div>}
+    </div><p role="status" className="studio-notice">{notice} {publishedUrl && <Link href={publishedUrl}>발행한 글 보기 ›</Link>}</p>
+  </section>;
+}
+
+export default function Editor() {
+  const {data:session,error}=useResource('/api/session',null);
+  if (!session?.owner) return <section className="narrow page"><h1>글쓰기</h1><p>{error || (session?'사이트 소유자만 글을 작성할 수 있어요.':'로그인을 확인하는 중…')}</p>
+    {session && <a className="olive" href="/login/?next=%2Feditor%2F" target="_top">소유자 계정으로 로그인</a>}</section>;
+  return <Studio />;
+}
+Editor.title='글쓰기';

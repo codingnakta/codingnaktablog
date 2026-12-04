@@ -1,0 +1,22 @@
+{
+  "hosting": {
+    "site": "codingnaktablog",
+    "public": "hosting",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [{"source":"**","function":{"functionId":"blog","region":"asia-northeast3"}}]
+  },
+  "functions": [{
+    "source":"functions",
+    "codebase":"codingnakta",
+    "runtime":"nodejs22",
+    "ignore":["node_modules",".git","*.log","test"]
+  }],
+  "firestore":{"rules":"firestore.rules"},
+  "emulators":{
+    "auth":{"port":9099},
+    "firestore":{"port":8180},
+    "functions":{"port":5001},
+    "hosting":{"port":5000},
+    "ui":{"enabled":false}
+  }
+}

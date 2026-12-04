@@ -1,0 +1,39 @@
+import Head from 'next/head';
+import { useEffect } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/router';
+import '../styles/site.css';
+import { useResource } from '../lib/live';
+
+const navigation = [['posts', '글'], ['projects', '프로젝트'], ['about', '소개']];
+
+export default function App({ Component, pageProps }) {
+  const router = useRouter();
+  const { data: session } = useResource('/api/session', null);
+  useEffect(() => {
+    if (session?.owner) import('../lib/firebase/client').then(m => m.enableAnalytics()).catch(() => {});
+  }, [session?.owner]);
+  const section = router.asPath.split('/')[1];
+  const title = pageProps.entry?.title ?? Component.title ?? '작업 노트';
+  return <>
+    <Head>
+      <title>{title + ' · CodingNakta'}</title>
+      <meta name="description" content={pageProps.entry?.summary ?? '코딩낙타의 개발 작업 노트'} />
+      <link rel="icon" href="/assets/camel.svg" />
+      <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="CodingNakta" />
+    </Head>
+    <a className="skip" href="#main">본문으로 이동</a>
+    <header><div className="shell bar">
+      <Link className="brand" href="/"><img src="/assets/camel.svg" width="26" height="18" alt="" />CodingNakta</Link>
+      <nav aria-label="주 메뉴">{navigation.map(([slug, label]) =>
+        <Link key={slug} href={'/' + slug + '/'} aria-current={section === slug ? 'page' : undefined}>{label}</Link>
+      )}{session?.owner && <Link className="write-link" href="/editor/">글쓰기</Link>}
+      </nav>
+    </div></header>
+    <main id="main"><Component {...pageProps} /></main>
+    <footer><div className="shell bar"><small>© 2026 CodingNakta</small><span><a href="/feed.xml">RSS</a>{session?.owner && <> · <button className="logout" onClick={async () => {
+      const result = await fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      if (result.ok) location.assign('/login/');
+    }}>로그아웃</button></>}</span></div></footer>
+  </>;
+}

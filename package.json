@@ -1,0 +1,25 @@
+{
+  "name": "codingnakta",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "node scripts/feed.mjs && next build && node scripts/firebase-build.mjs",
+    "preview": "firebase emulators:start --only hosting,functions,firestore,auth",
+    "test": "firebase emulators:exec --only firestore --project demo-codingnakta \"node --test functions/test/articles.cjs\"",
+    "deploy": "npm run build && firebase deploy --project codingnaktablog --only hosting,functions:codingnakta,firestore:rules"
+  },
+  "dependencies": {
+    "firebase": "^13.4.0",
+    "gray-matter": "^4.0.3",
+    "next": "^16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "rehype-highlight": "^7.0.2",
+    "rss": "^1.2.2"
+  },
+  "devDependencies": {
+    "firebase-tools": "^15.38.1"
+  }
+}

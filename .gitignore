@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+public/feed.xml
+worker/generated.mjs
+
+.wrangler/
+.dev.vars*
+.firebase/
+hosting/
+functions/site/
+functions/seeds.json
+functions/.env*
+firebase-debug*.log
+firestore-debug*.log
+ui-debug*.log
