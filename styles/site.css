@@ -35,7 +35,10 @@ h1 { font-size: clamp(27px,2.4vw,34px); line-height: 1.4; letter-spacing: -.035e
 .panel-label { margin-bottom: 10px; }
 .window { border: 1px solid var(--line); background: white; border-radius: 10px; box-shadow: 0 1px 2px #1b1f1a0a, 0 12px 32px -16px #1b1f1a2e; overflow: hidden; }
 .titlebar { gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
-.titlebar i { width: 9px; height: 9px; border-radius: 50%; background: #e1e5de; }
+.titlebar i { width: 9px; height: 9px; border-radius: 50%; }
+.titlebar i:nth-of-type(1) { background: #ff5f57; }
+.titlebar i:nth-of-type(2) { background: #febc2e; }
+.titlebar i:nth-of-type(3) { background: #28c840; }
 .titlebar span { margin-left: 7px; }
 .windowbody { padding: 16px; }
 .search { gap: 10px; padding: 7px 12px; background: #fafbf9; border: 1px solid #cdd2ca; border-radius: 8px; }
