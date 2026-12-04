@@ -2,10 +2,12 @@
   "name": "codingnakta",
   "version": "1.0.0",
   "private": true,
+  "engines": {"node": ">=24.12.0"},
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/feed.mjs && next build && node scripts/firebase-build.mjs",
-    "preview": "firebase emulators:start --only hosting,functions,firestore,auth",
+    "build": "next build && node scripts/firebase-build.mjs",
+    "preview": "NEXT_PUBLIC_FIREBASE_EMULATORS=1 npm run build && firebase emulators:start --only hosting,functions,firestore,auth --project demo-codingnakta",
+    "test:unit": "node --test functions/test/unit/blog.cjs",
     "test": "firebase emulators:exec --only firestore --project demo-codingnakta \"node --test functions/test/articles.cjs\"",
     "deploy": "npm run build && firebase deploy --project codingnaktablog --only hosting,functions:codingnakta,firestore:rules"
   },

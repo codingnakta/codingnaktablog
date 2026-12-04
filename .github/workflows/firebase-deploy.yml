@@ -1,0 +1,84 @@
+name: Verify and deploy Firebase
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm ci --prefix functions
+      - run: npm run build
+      - run: npm run test:unit
+      - run: npm test
+
+  deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      BLOG_OWNER_EMAIL: ${{ vars.BLOG_OWNER_EMAIL || 'codingnakta@gmail.com' }}
+      GCP_PROJECT_NUMBER: ${{ vars.GCP_PROJECT_NUMBER }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Check connection configuration
+        run: |
+          if [[ ! "$GCP_PROJECT_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo '::error::Set the GCP_PROJECT_NUMBER repository variable after completing docs/firebase-github.md.'
+            exit 1
+          fi
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix functions
+      - name: Write owner parameter
+        run: |
+          node --input-type=module <<'JS'
+          import { writeFileSync } from 'node:fs';
+          const email=process.env.BLOG_OWNER_EMAIL;
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('BLOG_OWNER_EMAIL must be one email address');
+          writeFileSync('functions/.env.codingnaktablog', 'BLOG_OWNER_EMAIL='+email+'\n', {flag:'wx',mode:0o600});
+          JS
+      - run: npm run build
+      - name: Authenticate to Google Cloud without a stored key
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          project_id: codingnaktablog
+          workload_identity_provider: projects/${{ vars.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/codingnakta-github/providers/github
+          service_account: github-deploy@codingnaktablog.iam.gserviceaccount.com
+      - name: Deploy Hosting, Functions and Firestore rules
+        run: ./node_modules/.bin/firebase deploy --project codingnaktablog --only hosting,functions:codingnakta,firestore:rules --non-interactive

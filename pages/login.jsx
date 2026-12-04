@@ -14,8 +14,8 @@ export default function Login() {
     } catch(e) { setMessage(e.message || '로그인하지 못했어요.'); setBusy(false); }
   }
   return <section className="narrow page studio"><h1>CodingNakta 로그인</h1>
-    <p className="lead">소유자 계정으로 로그인해 작업 노트를 열어보세요.</p>
-    <button className="primary" disabled={busy} onClick={login}>Google 계정으로 로그인</button>
+    <p className="lead">글은 로그인 없이 읽을 수 있어요. 글 관리는 블로그 소유자만 로그인할 수 있습니다.</p>
+    <button className="primary" disabled={busy} onClick={login}>소유자 Google 계정으로 로그인</button>
     <p role="status">{message}</p></section>;
 }
 Login.title='로그인';
