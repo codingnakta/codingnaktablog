@@ -1,12 +1,7 @@
 import PublishedPost from '../../components/PublishedPost';
-import EntryList from '../../components/EntryList';
-import { detailPaths, detailProps } from '../../lib/detail';
+import { entryList } from '../../lib/content.mjs';
 
-export const getStaticPaths = () => detailPaths('posts');
-export const getStaticProps = ({ params }) => detailProps('posts', params.slug);
-export default function Post({ entry, html, related }) {
-  return <>
-    <PublishedPost id={entry.slug} initial={entry}><div className="prose" dangerouslySetInnerHTML={{ __html:html }} /></PublishedPost>
-    {related.length > 0 && <aside className="narrow"><h2>이 글에서 다룬 프로젝트</h2><EntryList entries={related} /></aside>}
-  </>;
-}
+export const getStaticPaths = () => ({ paths:entryList('posts').map(({slug})=>({params:{slug}})), fallback:false });
+// Bundle addresses only. Published content can be removed without a rebuild.
+export const getStaticProps = ({params}) => ({props:{id:params.slug}});
+export default function Post({id}) { return <PublishedPost id={id} />; }

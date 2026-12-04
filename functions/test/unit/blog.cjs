@@ -1,0 +1,128 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {mkdtemp,writeFile,rm}=require('node:fs/promises');
+const {tmpdir}=require('node:os');
+const {join}=require('node:path');
+const {records}=require('../../repository');
+const {createBlogHandler}=require('../../handler');
+const seeds=require('../../seeds.json');
+const {memoryDb}=require('./helpers.cjs');
+const draft={title:'새 글',summary:'요약',body:'비공개 초안',tags:['Node'],revision:0,action:'draft'};
+
+test('drafts stay private; unpublish preserves draft; stale writes conflict',async()=>{
+ const data=records(memoryDb());
+ await data.save('new-post',draft);
+ await assert.rejects(data.read('new-post',false),{status:404});
+ assert.ok(!(await data.list(false)).some(p=>p.slug==='new-post'));
+ await data.save('new-post',{...draft,revision:1,action:'publish',body:'공개 본문'});
+ await data.save('new-post',{...draft,revision:2});
+ assert.equal((await data.read('new-post',false)).body,'공개 본문');
+ await assert.rejects(data.save('new-post',{...draft,revision:2}),{status:409});
+ await data.save('new-post',{...draft,revision:3,action:'unpublish'});
+ assert.equal((await data.read('new-post',true)).body,draft.body);
+ await assert.rejects(data.read('new-post',false),{status:404});
+ assert.ok(!(await data.list(false)).some(p=>p.slug==='new-post'));
+ await data.save('new-post',{...draft,revision:4,action:'publish'});
+ assert.equal((await data.read('new-post',false)).body,draft.body);
+});
+
+test('seed unpublication and deletion survive repeated reads and stale tabs',async()=>{
+ const data=records(memoryDb()),id=seeds[0].slug;
+ const seed=await data.read(id,true);
+ await data.save(id,{...seed,action:'unpublish'});
+ assert.ok(!(await data.list(false)).some(p=>p.slug===id));
+ assert.equal((await data.read(id,true)).live,false);
+ await assert.rejects(data.read(id,false),{status:404});
+ await assert.rejects(data.remove(id,{revision:0}),{status:409});
+ await data.remove(id,{revision:1});
+ for(const editor of [true,false]) {
+  await assert.rejects(data.read(id,editor),{status:404});
+  assert.ok(!(await data.list(editor)).some(p=>(p.id??p.slug)===id));
+ }
+ await assert.rejects(data.save(id,{...seed,revision:2,action:'publish'}),{status:404});
+ await assert.rejects(data.remove(id,{revision:2}),{status:404});
+});
+
+test('untouched seeds and new draft articles can be deleted; revisions are required',async()=>{
+ const data=records(memoryDb()),id=seeds[1].slug;
+ await assert.rejects(data.remove(id,{}),{status:400});
+ await assert.rejects(data.remove('missing',{revision:0}),{status:404});
+ await data.remove(id,{revision:0});
+ await assert.rejects(data.read(id,false),{status:404});
+ await data.save('draft-post',draft);
+ await data.remove('draft-post',{revision:1});
+ await assert.rejects(data.read('draft-post',true),{status:404});
+});
+
+const owner={email:'owner@example.test',email_verified:true,firebase:{sign_in_provider:'google.com'},auth_time:Date.now()/1000};
+function fixture(site) {
+ const db=memoryDb();
+ const auth={
+  verifySessionCookie:async cookie=>{if(cookie!=='owner') throw Error('invalid');return owner;},
+  verifyIdToken:async token=>token==='owner'?owner:{...owner,email:'visitor@example.test'},
+  createSessionCookie:async()=> 'owner'
+ };
+ return {data:records(db),handler:createBlogHandler({db,auth,ownerEmail:()=>owner.email,isEmulator:true,site})};
+}
+async function request(handler,path,{method='GET',cookie,body,origin='http://localhost:5000'}={}) {
+ const url=new URL(path,'http://localhost');
+ const headers={'content-type':'application/json',origin,...(cookie?{cookie:'__session='+cookie}:{})};
+ const req={method,path:url.pathname,originalUrl:path,query:Object.fromEntries(url.searchParams),headers,body,
+  get:name=>headers[name],is:type=>headers['content-type']===type};
+ const result={status:200,headers:{}};
+ const res={set(k,v){result.headers[k]=v;return this;},status(code){result.status=code;return this;},
+  json(data){result.body=data;return this;},redirect(code,location){result.status=code;result.location=location;return this;},
+  type(type){result.type=type;return this;},send(body){result.body=body;return this;},
+  sendFile(file){result.file=file;return this;},cookie(){result.cookie=true;return this;},clearCookie(){return this;}};
+ await handler(req,res);
+ return result;
+}
+
+test('anonymous readers see published posts and RSS, never drafts or editor writes',async()=>{
+ const {handler,data}=fixture();
+ await data.save('private-post',draft);
+ for(const [method,body] of [['GET'],['PUT',draft],['DELETE',{revision:0}]]) {
+  assert.equal((await request(handler,'/api/editor?id=private-post',{method,body})).status,401);
+ }
+ assert.equal((await request(handler,'/editor/')).status,302);
+ assert.equal((await request(handler,'/api/posts?id=private-post')).status,404);
+ assert.equal((await request(handler,'/api/posts',{method:'PUT',body:draft})).status,405);
+ assert.equal((await request(handler,'/api/posts',{method:'DELETE',body:{revision:0}})).status,405);
+ assert.equal((await request(handler,'/api/posts')).status,200);
+ assert.equal((await request(handler,'/api/session')).body.owner,false);
+ const feed=await request(handler,'/feed.xml');
+ assert.equal(feed.status,200);assert.ok(feed.body.includes('<rss'));
+ assert.ok(!feed.body.includes(draft.title));
+});
+
+test('only owner sessions can publish, unpublish and delete; CSRF origins are checked',async()=>{
+ const {handler}=fixture(),path='/api/editor?id=owner-post';
+ assert.equal((await request(handler,'/api/login',{method:'POST',body:{token:'visitor'}})).status,403);
+ assert.equal((await request(handler,'/api/login',{method:'POST',body:{token:'owner'}})).cookie,true);
+ assert.equal((await request(handler,path,{method:'PUT',cookie:'invalid',body:draft})).status,401);
+ assert.equal((await request(handler,path,{method:'PUT',cookie:'owner',origin:'https://evil.example',body:draft})).status,403);
+ assert.equal((await request(handler,path,{method:'PUT',cookie:'owner',body:{...draft,action:'publish'}})).status,200);
+ assert.equal((await request(handler,'/api/posts?id=owner-post')).body.body,draft.body);
+ assert.equal((await request(handler,path,{method:'PUT',cookie:'owner',body:{...draft,revision:1,action:'unpublish'}})).status,200);
+ assert.equal((await request(handler,'/api/posts?id=owner-post')).status,404);
+ assert.equal((await request(handler,path,{cookie:'owner'})).body.body,draft.body);
+ assert.equal((await request(handler,path,{method:'DELETE',cookie:'owner',body:{revision:1}})).status,409);
+ assert.equal((await request(handler,path,{method:'DELETE',cookie:'owner',body:{revision:2}})).status,200);
+ assert.equal((await request(handler,path,{cookie:'owner'})).status,404);
+});
+
+test('deleted seeds disappear from RSS and direct addresses',async()=>{
+ const site=await mkdtemp(join(tmpdir(),'blog-site-'));
+ try {
+  await writeFile(join(site,'index.html'),'home');
+  const {handler}=fixture(site),id=seeds[0].slug;
+  assert.equal((await request(handler,'/')).file,join(site,'index.html'));
+  assert.equal((await request(handler,'/api/posts?id='+id)).status,200);
+  const deleted=await request(handler,'/api/editor?id='+id,{method:'DELETE',cookie:'owner',body:{revision:0}});
+  assert.equal(deleted.status,200);
+  assert.ok(!(await request(handler,'/api/posts')).body.some(p=>p.slug===id));
+  assert.ok(!(await request(handler,'/feed.xml')).body.includes(seeds[0].title));
+  assert.equal((await request(handler,'/posts/'+id+'/')).status,404);
+  assert.equal((await request(handler,'/read/?id='+id)).status,404);
+ } finally {await rm(site,{recursive:true,force:true});}
+});

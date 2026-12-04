@@ -1,21 +1,53 @@
 # CodingNakta · Firebase
 
-이 버전은 ChatGPT Sites 계정 없이 Firebase Hosting, Authentication(Google), Firestore, Cloud Functions에서 운영합니다. Firebase 프로젝트는 `codingnaktablog`입니다. 기존 비공개 범위를 유지해 소유자가 로그인해야 글을 읽거나 편집할 수 있습니다. 사이트 주소를 아는 것만으로는 초안이나 발행된 글에 접근할 수 없습니다.
+발행된 글·글 목록·RSS는 로그인 없이 읽을 수 있습니다. 초안과 글 관리는 소유자 전용입니다. 별도 회원가입 화면은 없으며, 검증된 소유자 Google 계정만 블로그 관리 세션을 만들 수 있습니다. Firebase 프로젝트는 `codingnaktablog`입니다.
+
+## 개발 환경
+
+Node.js 24.12 이상과 Java 21 이상을 사용합니다. Cloud Functions 런타임도 Node.js 24입니다.
+
+```sh
+npm ci
+npm ci --prefix functions
+npm run build
+npm run test:unit
+npm test
+```
+
+`test:unit`은 외부 서비스 없이 권한·발행·삭제 로직을 검사합니다. `npm test`는 별도 `demo-codingnakta` 프로젝트의 Firestore 에뮬레이터로 저장·발행·충돌·삭제와 보안 규칙을 검사합니다. 실제 Firebase DB는 사용하지 않습니다. 최초 실행에는 에뮬레이터 다운로드를 위한 `storage.googleapis.com` 접근이 필요합니다.
+
+로컬 실행 전 Git에서 제외된 `functions/.env.local`에 테스트용 `BLOG_OWNER_EMAIL=owner@example.test`를 설정하고 `npm run preview`를 실행합니다. 이 명령은 Auth 에뮬레이터용 프런트엔드를 빌드한 뒤 Hosting·Functions·Firestore·Auth 에뮬레이터를 `demo-codingnakta` 프로젝트로 실행합니다. 브라우저의 로컬 Google 로그인 화면에서도 같은 테스트 이메일을 사용합니다. 실제 Google 로그인이나 운영 DB는 사용하지 않습니다. Auth 에뮬레이터는 로컬 개발 용도입니다.
+
+설정·캐시 경로에 쓰기 권한이 제한된 Cloud 환경에서는 실행 전에 다음을 설정합니다.
+
+```sh
+export XDG_CONFIG_HOME=/workspace/.config
+export FIREBASE_EMULATORS_PATH=/workspace/.cache/firebase/emulators
+mkdir -p "$XDG_CONFIG_HOME" "$FIREBASE_EMULATORS_PATH"
+```
+
+## 글 관리
+
+- 방문자는 발행된 글만 볼 수 있습니다. 글 목록·검색·태그·RSS도 발행본만 사용합니다.
+- `/login/`에서 소유자 Google 계정으로 로그인하면 글쓰기 메뉴가 나타납니다.
+- 임시저장은 공개된 본문을 바꾸지 않습니다. 수정 발행할 때 발행본이 갱신됩니다.
+- 발행 취소는 현재 내용을 초안으로 저장하고 목록·본문·RSS에서 공개를 중단합니다.
+- 글 삭제는 확인 후 초안·발행본을 삭제합니다. 기본 예시 글도 삭제할 수 있으며 다시 나타나지 않습니다. 삭제는 되돌릴 수 없습니다.
+- 저장·발행 취소·삭제는 revision 검사로 다른 탭의 변경과 충돌할 때 중단합니다.
+
+기본 예시 네 편은 서버 초기 데이터이며, 삭제 기록을 DB에 보존해 재등장을 막습니다. 실제 글·초안은 Firestore의 `articles` 컬렉션에 저장됩니다. 브라우저의 직접 Firestore 읽기·쓰기는 차단하고 서버 API를 사용합니다.
+
+Google 로그인을 시도한 다른 계정은 블로그 관리 세션을 받을 수 없습니다. 다만 Firebase Authentication의 사용자 레코드 생성까지 금지하는 기능은 별개이며 이 앱에서 설정하지 않습니다. 일반 방문자에게는 로그인이나 회원가입이 필요 없습니다.
 
 ## 최초 배포
 
-1. Node.js 22 이상에서 프로젝트 폴더를 열고 `npm ci`, `npm ci --prefix functions`를 실행합니다.
-2. `npx firebase login`으로 Firebase 프로젝트에 배포 권한이 있는 Google 계정에 로그인합니다.
-3. Firebase 콘솔의 Authentication → Sign-in method에서 Google을 활성화하고, Firestore Database에서 기본 데이터베이스를 만듭니다. 서버 함수는 서울(asia-northeast3)에 배포됩니다. Cloud Functions 배포에는 Blaze 요금제가 필요합니다. 프로젝트의 요금제와 예산은 소유자가 직접 결정합니다.
-4. `functions/.env.codingnaktablog`에 `BLOG_OWNER_EMAIL=블로그에_로그인할_Google_이메일`을 입력합니다. 이 계정의 Google 검증 이메일만 서버에서 승인합니다. 이 파일은 Git에 포함되지 않습니다.
-5. `npm run deploy`로 빌드·배포합니다. 명령이 성공하면 출력된 Hosting URL을 열고 로그인합니다. 설정은 firebase.json과 .firebaserc에 저장되어 있어 firebase init을 다시 실행할 필요가 없습니다. 같은 이름의 기존 Hosting 사이트나 Firestore 규칙을 운영 중이면 배포 전에 기존 구성을 확인하세요.
+1. `npx firebase login`으로 Firebase 프로젝트 배포 권한이 있는 Google 계정에 로그인합니다.
+2. Firebase 콘솔의 Authentication → Sign-in method에서 Google을 활성화하고 기본 Firestore 데이터베이스를 만듭니다. 함수는 서울(`asia-northeast3`)에서 실행됩니다. Cloud Functions에는 Blaze 요금제가 필요하며 요금제·예산은 소유자가 결정합니다.
+3. `functions/.env.codingnaktablog`에 `BLOG_OWNER_EMAIL=소유자의_Google_이메일`을 설정합니다. Git에 포함하지 않습니다. 로컬 에뮬레이터의 테스트 이메일과 구분합니다.
+4. `NEXT_PUBLIC_FIREBASE_EMULATORS`가 설정되지 않은 상태에서 `npm run deploy`를 실행합니다. 이 명령은 운영 설정으로 다시 빌드하고 Hosting·Functions·Firestore 규칙을 배포합니다. 기존 리소스를 운영 중이면 배포 전 구성을 확인하세요.
 
-## 동작
+설정은 `firebase.json`과 `.firebaserc`에 있으므로 `firebase init`은 필요 없습니다. Analytics는 소유자 로그인 후 지원되는 운영 브라우저에서만 초기화합니다.
 
-홈·글 목록·RSS·편집기는 인증된 서버를 통해 Firestore의 articles 컬렉션을 읽습니다. 새 글은 임시저장 후 다시 열 수 있으며, 발행할 때만 발행본이 갱신됩니다. 동시에 편집한 요청은 Firestore 트랜잭션의 revision 검사로 충돌을 표시합니다. 예시 글 네 편은 초기 데이터이며 프로젝트 목록은 비어 있습니다. 사용자 글과 초안은 코드 저장소에 들어가지 않습니다.
+## GitHub 자동 배포
 
-로그인 페이지와 프로그램 파일은 Hosting에서 전달합니다. 인증이 필요한 HTML, RSS, 글 데이터는 HTTPS 함수가 전달합니다. 브라우저에서 Firestore에 직접 접근하는 규칙은 닫혀 있습니다. Analytics는 지원되는 브라우저에서 소유자 로그인 뒤 초기화합니다.
-
-## 로컬 검증
-
-Java 21 이상에서 `npm run build` 후 `npm test`를 실행하면 별도 데모 프로젝트의 Firestore 에뮬레이터로 초안, 발행, 수정 충돌을 검사합니다. 실제 Firebase DB는 사용하지 않습니다.
+`main` push → 빌드·테스트 → Firebase 배포 워크플로가 `.github/workflows/firebase-deploy.yml`에 있습니다. 최초 Google Cloud 연결과 GitHub 변수 하나를 등록하는 방법은 [자동 배포 연결 안내](docs/firebase-github.md)를 참고하세요. 연결 전에는 자동 배포가 완료되지 않습니다.

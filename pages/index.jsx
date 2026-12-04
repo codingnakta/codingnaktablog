@@ -2,14 +2,9 @@ import { useResource } from '../lib/live';
 import Link from 'next/link';
 import EntryList from '../components/EntryList';
 import NoteSearch from '../components/NoteSearch';
-import { entryList } from '../lib/content.mjs';
 
-export function getStaticProps() {
-  return { props: { posts: entryList('posts') } };
-}
-
-export default function Home({ posts: initial }) {
-  const {data: posts, error} = useResource('/api/posts', initial);
+export default function Home() {
+  const {data: posts, error} = useResource('/api/posts', []);
   return <section className="shell home">
     <div className="hero">
       <div className="intro">

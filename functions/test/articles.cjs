@@ -32,3 +32,24 @@ test('direct client cannot read or write the editor database', async()=>{
   const write=await fetch(endpoint,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{title:{stringValue:'denied'}}})});
   assert.equal(write.status,403);
 });
+
+test('seed deletion and unpublication persist in Firestore without resurrecting bundled content',async()=>{
+  assert.ok(process.env.FIRESTORE_EMULATOR_HOST);
+  const app=initializeApp({projectId:'demo-codingnakta'},'deletion-tests');
+  const db=getFirestore(app);
+  const seed=require('../seeds.json')[0];
+  const ref=db.collection('articles').doc(seed.slug);
+  try {
+    await ref.delete();
+    const data=records(db),original=await data.read(seed.slug,true);
+    await data.save(seed.slug,{...original,action:'unpublish'});
+    await assert.rejects(data.read(seed.slug,false),{status:404});
+    assert.ok(!(await data.list(false)).some(p=>p.slug===seed.slug));
+    assert.equal((await data.read(seed.slug,true)).body,original.body);
+    await assert.rejects(data.remove(seed.slug,{revision:0}),{status:409});
+    await data.remove(seed.slug,{revision:1});
+    await assert.rejects(data.read(seed.slug,true),{status:404});
+    await assert.rejects(data.save(seed.slug,{...original,revision:2,action:'publish'}),{status:404});
+    assert.ok(!(await data.list(true)).some(p=>p.id===seed.slug));
+  } finally {await ref.delete();await db.terminate();await deleteApp(app);}
+});

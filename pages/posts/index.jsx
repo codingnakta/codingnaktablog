@@ -2,15 +2,9 @@ import { useResource } from '../../lib/live';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import EntryList, { tagUrl } from '../../components/EntryList';
-import { entryList } from '../../lib/content.mjs';
 
-export function getStaticProps() {
-  const posts = entryList('posts');
-  return { props: { posts } };
-}
-
-export default function Posts({ posts: initial }) {
-  const {data: posts, error} = useResource('/api/posts', initial);
+export default function Posts() {
+  const {data: posts, error} = useResource('/api/posts', []);
   const tags = [...new Set(posts.flatMap(p => p.tags))].sort();
   const { query } = useRouter();
   const tag = tags.includes(query.tag) ? query.tag : '';

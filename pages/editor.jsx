@@ -44,17 +44,30 @@ function Studio() {
   }
   async function save(action) {
     if (saving.current || !doc) return;
+    if (action==='unpublish' && !window.confirm('발행을 취소할까요? 현재 내용은 초안으로 저장되고 방문자에게 보이지 않아요.')) return;
     saving.current=true;setBusy(true);setNotice('');
     try {
       const payload={ ...doc, tags:doc.tagText.split(',').map(t=>t.trim()).filter(Boolean), action };
       const saved=await requestJson('/api/editor?id='+encodeURIComponent(doc.id),{
         method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
       });
-      const live=doc.live || action==='publish';
+      const live=saved.live;
       setDoc({...doc,revision:saved.revision,live});setDirty(false);
       setList(current=>[{id:doc.id,title:doc.title,live},...current.filter(item=>item.id!==doc.id)]);
-      setNotice(action==='publish'?'발행했어요.':'임시저장했어요.');
+      setNotice(action==='publish'?'발행했어요.':action==='unpublish'?'발행을 취소하고 초안으로 저장했어요.':'임시저장했어요.');
       setPublishedUrl(action==='publish'?saved.url:'');
+    } catch(e) {setNotice(e.message);}
+    finally {saving.current=false;setBusy(false);}
+  }
+  async function remove() {
+    if (saving.current || !doc || !window.confirm('이 글을 삭제할까요? 초안과 발행본이 모두 삭제되며 되돌릴 수 없어요.')) return;
+    saving.current=true;setBusy(true);setNotice('');
+    try {
+      await requestJson('/api/editor?id='+encodeURIComponent(doc.id),{
+        method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:doc.revision})
+      });
+      setList(current=>current.filter(item=>item.id!==doc.id));
+      setDoc(fresh());setDirty(false);setPreview(false);setPublishedUrl('');setNotice('글을 삭제했어요.');
     } catch(e) {setNotice(e.message);}
     finally {saving.current=false;setBusy(false);}
   }
@@ -74,6 +87,8 @@ function Studio() {
         {preview ? <div className="draft-preview"><h2>{doc.title || '제목 없는 글'}</h2><ArticleBody body={doc.body || '아직 작성한 본문이 없어요.'} /></div> :
         <textarea aria-label="Markdown 본문" value={doc.body} maxLength={120000} placeholder="Markdown으로 내용을 작성하세요." onChange={e=>update('body',e.target.value)} />}
         <div className="edit-actions"><small>{busy?'처리 중…':dirty?'저장하지 않은 변경 사항':''}</small>
+        {list.some(item=>item.id===doc.id) && <button onClick={remove}>글 삭제</button>}
+        {doc.live && <button onClick={()=>save('unpublish')}>발행 취소</button>}
         <button onClick={()=>save('draft')}>임시저장</button><button className="primary" disabled={!doc.title.trim() || !doc.body.trim()} onClick={()=>save('publish')}>{doc.live?'수정 발행':'발행'}</button></div>
       </fieldset></div>}
     </div><p role="status" className="studio-notice">{notice} {publishedUrl && <Link href={publishedUrl}>발행한 글 보기 ›</Link>}</p>

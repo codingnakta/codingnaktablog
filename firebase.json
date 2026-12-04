@@ -8,7 +8,7 @@
   "functions": [{
     "source":"functions",
     "codebase":"codingnakta",
-    "runtime":"nodejs22",
+    "runtime":"nodejs24",
     "ignore":["node_modules",".git","*.log","test"]
   }],
   "firestore":{"rules":"firestore.rules"},
