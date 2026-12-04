@@ -1,23 +1,59 @@
 import { useResource } from '../../lib/live';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import EntryList, { tagUrl } from '../../components/EntryList';
+import EntryList from '../../components/EntryList';
+import { UNCATEGORIZED, categoryPath, categoryScope, categoryTree, postCategory, postsUrl } from '../../lib/categories';
+
+const NO_CATEGORIES = { items: [] };
 
 export default function Posts() {
-  const {data: posts, error} = useResource('/api/posts', []);
-  const tags = [...new Set(posts.flatMap(p => p.tags))].sort();
+  const { data: posts, error, loading } = useResource('/api/posts', []);
+  const { data: { items: categories } } = useResource('/api/categories', NO_CATEGORIES);
   const { query } = useRouter();
+  const within = id => {
+    if (id === UNCATEGORIZED) return post => postCategory(categories, post) === null;
+    const scope = categoryScope(categories, id);
+    return post => scope.has(postCategory(categories, post));
+  };
+  const count = id => posts.filter(within(id)).length;
+  const known = query.category === UNCATEGORIZED || categories.some(item => item.id === query.category);
+  const category = categories.length && known ? query.category : '';
+  const inCategory = category ? posts.filter(within(category)) : posts;
+  const tags = [...new Set(inCategory.flatMap(p => p.tags))].sort();
   const tag = tags.includes(query.tag) ? query.tag : '';
-  const visible = tag ? posts.filter(post => post.tags.includes(tag)) : posts;
+  const visible = tag ? inCategory.filter(post => post.tags.includes(tag)) : inCategory;
+  const label = id => categoryPath(categories, id).map(item => item.name).join(' › ');
+  const heading = category === UNCATEGORIZED ? '미분류' : category ? label(category) : '전체 글';
+  const uncategorized = categories.length ? count(UNCATEGORIZED) : 0;
+  const item = (id, name, total) => <Link href={postsUrl({ category: id })} shallow scroll={false}
+    aria-current={id === category ? 'true' : undefined}><span>{name}</span><small>{total}</small></Link>;
+
   return <section className="shell page">
     <h1>글</h1><p className="lead">개발하면서 만난 문제와 해결 과정을 기록합니다.</p>
-    <nav className="filters" aria-label="글 태그">{['', ...tags].map(value =>
-      <Link key={value} href={tagUrl(value)} shallow scroll={false}
-        aria-current={value === tag ? 'true' : undefined}>{value || '전체'}</Link>
-    )}</nav>
-    <div className="section-title" aria-live="polite">{visible.length}편</div>
-    {error && <p role="status">최신 글을 불러오지 못했어요.</p>}
-    <EntryList entries={visible} full />
+    <div className={categories.length ? 'posts-layout' : undefined}>
+      {categories.length > 0 && <nav className="category-nav" aria-label="카테고리">
+        <h2>카테고리</h2>
+        <ul>
+          <li>{item('', '전체', posts.length)}</li>
+          {categoryTree(categories).map(parent => <li key={parent.id}>
+            {item(parent.id, parent.name, count(parent.id))}
+            {parent.children.length > 0 && <ul>{parent.children.map(child =>
+              <li key={child.id}>{item(child.id, child.name, count(child.id))}</li>)}</ul>}
+          </li>)}
+          {uncategorized > 0 && <li>{item(UNCATEGORIZED, '미분류', uncategorized)}</li>}
+        </ul>
+      </nav>}
+      <div className="posts-main">
+        <nav className="filters" aria-label="글 태그">{['', ...tags].map(value =>
+          <Link key={value} href={postsUrl({ category, tag: value })} shallow scroll={false}
+            aria-current={value === tag ? 'true' : undefined}>{value || '모든 태그'}</Link>
+        )}</nav>
+        <div className="section-title" aria-live="polite"><strong>{heading}</strong><span>{visible.length}편</span></div>
+        {error && <p role="status">최신 글을 불러오지 못했어요.</p>}
+        <EntryList entries={visible} full category={post => label(postCategory(categories, post))} />
+        {!visible.length && !error && !loading && <p className="empty-note">여기에 해당하는 글이 아직 없어요.</p>}
+      </div>
+    </div>
   </section>;
 }
 Posts.title = '글';

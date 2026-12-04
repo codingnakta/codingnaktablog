@@ -10,7 +10,10 @@ function content(input) {
   }
   if (!Array.isArray(input.tags) || input.tags.length > 15 || input.tags.some(t=>typeof t !== 'string' || t.length>40))
     throw new BlogError(400,'태그를 확인해 주세요.');
-  const data = {title: input.title.trim(), summary: input.summary.trim(), body: input.body, tags:[...new Set(input.tags.map(t=>t.trim()).filter(Boolean))]};
+  const category = input.category ?? null;
+  if (category !== null && (typeof category !== 'string' || category.length > 40 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(category)))
+    throw new BlogError(400,'카테고리를 확인해 주세요.');
+  const data = {title: input.title.trim(), summary: input.summary.trim(), body: input.body, tags:[...new Set(input.tags.map(t=>t.trim()).filter(Boolean))], category};
   if (input.bodyFormat === 'html') {
     data.body = cleanRichText(input.body);
     data.bodyFormat = 'html';

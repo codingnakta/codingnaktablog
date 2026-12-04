@@ -3,14 +3,24 @@ import Link from 'next/link';
 import { Tags } from './EntryList';
 import ArticleBody from './ArticleBody';
 import { useResource } from '../lib/live';
+import { categoryPath, postsUrl } from '../lib/categories';
+
+const NO_CATEGORIES = { items: [] };
 
 export default function PublishedPost({ id }) {
   const { data, error } = useResource(id ? '/api/posts?id='+encodeURIComponent(id) : null, null);
+  const { data: { items: categories } } = useResource('/api/categories', NO_CATEGORIES);
   if (!data) return <section className="narrow page"><p role="status">{error || '글을 불러오는 중…'}</p><Link href="/posts/">글 목록</Link></section>;
+  const crumbs = categoryPath(categories, data.category);
   return <article className="narrow page">
     <Head><title>{data.title + ' · CodingNakta'}</title><meta name="description" content={data.summary} /></Head>
     <Link className="back" href="/posts/">‹ 글 목록</Link>
-    <div className="detailhead"><Tags tags={data.tags} linked /><h1>{data.title}</h1>
+    <div className="detailhead">
+      {crumbs.length > 0 && <nav className="crumbs" aria-label="카테고리">
+        {crumbs.map(item =>
+          <Link key={item.id} href={postsUrl({ category: item.id })}>{item.name}</Link>)}
+      </nav>}
+      <Tags tags={data.tags} linked /><h1>{data.title}</h1>
       <p>{data.summary}</p><small>{data.date}</small></div>
     {error && <p role="status">최신 내용을 불러오지 못했어요.</p>}
     <ArticleBody bodyFormat={data.bodyFormat} body={data.body} />

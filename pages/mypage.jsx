@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { requestJson, useResource } from '../lib/live';
+import CategoryManager from '../components/CategoryManager';
 
 function ProfileForm({ initial }) {
   const [profile, setProfile] = useState(initial);
@@ -34,11 +35,14 @@ function ProfileForm({ initial }) {
 export default function MyPage() {
   const { data: session, error: sessionError } = useResource('/api/session', null);
   const { data, error } = useResource(session?.owner ? '/api/profile' : null, null);
+  const { data: categories, error: categoryError } = useResource(session?.owner ? '/api/categories' : null, null);
   return <section className="narrow page studio profile-page">
     <div className="studiohead"><h1>마이페이지</h1>{session?.owner && <Link href="/editor/">글쓰기 ›</Link>}</div>
     {session?.owner && data ? <ProfileForm initial={data} /> : session && !session.owner
       ? <a href="/login/?next=%2Fmypage%2F">소유자 계정으로 로그인</a>
       : <p role="status">{error || sessionError || '불러오는 중…'}</p>}
+    {session?.owner && (categories ? <CategoryManager initial={categories} />
+      : categoryError && <p role="status">카테고리를 불러오지 못했어요. {categoryError}</p>)}
   </section>;
 }
 MyPage.title = '마이페이지';

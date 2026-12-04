@@ -156,3 +156,50 @@ test('visual formatting survives draft and publication without changing legacy b
   assert.equal(legacy.body,seeds[0].body);
   assert.equal(legacy.bodyFormat,undefined);
 });
+
+test('categories are public, owner-editable, two levels deep, and reject stale updates', async () => {
+  const {handler} = fixture();
+  const path = '/api/categories';
+  assert.deepEqual((await request(handler, path)).body, {items:[], revision:0});
+  const items = [
+    {id:'dev', name:' 개발 ', parent:null},
+    {id:'react', name:'React', parent:'dev'},
+    {id:'life', name:'일상', parent:null}
+  ];
+  assert.equal((await request(handler, path, {method:'PUT', body:{items, revision:0}})).status, 401);
+  const saved = await request(handler, path, {method:'PUT', cookie:'owner', body:{items, revision:0}});
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.items[0].name, '개발');
+  assert.deepEqual((await request(handler, path)).body, saved.body);
+  assert.equal((await request(handler, path, {method:'PUT', cookie:'owner', body:{items, revision:0}})).status, 409);
+  const invalid = [
+    [...items, {id:'hooks', name:'Hooks', parent:'react'}],
+    [{id:'react', name:'React', parent:'dev'}, {id:'dev', name:'개발', parent:null}],
+    [...items, {id:'dev', name:'중복', parent:null}],
+    [...items, {id:'vue', name:'react', parent:'dev'}],
+    [{id:'Bad Id', name:'이름', parent:null}],
+    [{id:'empty', name:'  ', parent:null}],
+    Array.from({length:61}, (_, i) => ({id:'c'+i, name:'카테고리'+i, parent:null}))
+  ];
+  for (const body of invalid) {
+    assert.equal((await request(handler, path, {method:'PUT', cookie:'owner', body:{items:body, revision:1}})).status, 400);
+  }
+  assert.equal((await request(handler, path, {method:'DELETE', cookie:'owner', body:{}})).status, 405);
+});
+
+test('articles keep their category through drafts and publication', async () => {
+  const data = records(memoryDb());
+  await data.save('sorted', {...draft, category:'react'});
+  assert.equal((await data.read('sorted', true)).category, 'react');
+  await data.save('sorted', {...draft, category:'react', revision:1, action:'publish'});
+  assert.equal((await data.read('sorted', false)).category, 'react');
+  assert.equal((await data.list(false)).find(p => p.slug === 'sorted').category, 'react');
+  await data.save('sorted', {...draft, category:null, revision:2, action:'publish'});
+  assert.equal((await data.read('sorted', false)).category, null);
+  await data.save('legacy', draft);
+  assert.equal((await data.read('legacy', true)).category, null);
+  for (const category of ['Bad Id', 42, 'x'.repeat(41)]) {
+    await assert.rejects(data.save('bad', {...draft, category}), {status:400});
+  }
+  assert.equal((await data.read(seeds[0].slug, false)).category, null);
+});

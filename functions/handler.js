@@ -1,6 +1,7 @@
 const { resolve, sep } = require('node:path');
 const { stat } = require('node:fs/promises');
 const { homepageProfile } = require('./profile');
+const { categoryStore } = require('./categories');
 const RSS = require('rss');
 const { records, BlogError } = require('./repository');
 
@@ -47,6 +48,15 @@ function createBlogHandler({auth,db,ownerEmail,isEmulator=false,site=resolve(__d
         if (req.method === 'PUT') {
           if (!owner) throw new BlogError(401, '소유자 로그인이 필요합니다.');
           return res.json(await profile.save(req.body));
+        }
+        throw new BlogError(405, '지원하지 않는 요청입니다.');
+      }
+      if (req.path === '/api/categories') {
+        const categories = categoryStore(db);
+        if (['GET', 'HEAD'].includes(req.method)) return res.json(await categories.read());
+        if (req.method === 'PUT') {
+          if (!owner) throw new BlogError(401, '소유자 로그인이 필요합니다.');
+          return res.json(await categories.save(req.body));
         }
         throw new BlogError(405, '지원하지 않는 요청입니다.');
       }

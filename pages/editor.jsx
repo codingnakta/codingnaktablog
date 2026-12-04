@@ -3,10 +3,12 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useResource, requestJson } from '../lib/live';
 import ArticleBody from '../components/ArticleBody';
+import { categoryTree } from '../lib/categories';
 
 const RichEditor = dynamic(() => import('../components/RichEditor'), { ssr: false });
 
-const fresh = () => ({ id:crypto.randomUUID(), revision:0, title:'', summary:'', tagText:'', body:'', live:false });
+const fresh = () => ({ id:crypto.randomUUID(), revision:0, title:'', summary:'', tagText:'', category:'', body:'', live:false });
+const NO_CATEGORIES = { items: [] };
 
 function Studio() {
   const [doc,setDoc] = useState(null);
@@ -18,6 +20,19 @@ function Studio() {
   const [notice,setNotice] = useState('');
   const [publishedUrl,setPublishedUrl] = useState('');
   const saving = useRef(false);
+  const [categoryState,setCategoryState] = useState({ items:null, error:'' });
+  useEffect(() => {
+    // Categories are managed in another tab; refresh them whenever this tab regains focus.
+    const load = () => requestJson('/api/categories')
+      .then(data => setCategoryState({ items:data.items, error:'' }))
+      .catch(e => setCategoryState(current => ({ ...current, error:e.message })));
+    load();
+    window.addEventListener('focus', load);
+    return () => window.removeEventListener('focus', load);
+  }, []);
+  const categories = categoryState.items ?? NO_CATEGORIES.items;
+  // Drop a deleted category only against a loaded list; a failed load must not erase the choice.
+  const categoryValue = doc && (!categoryState.items || categories.some(item => item.id === doc.category)) ? doc.category || '' : '';
   useEffect(() => {
     setDoc(fresh());
     requestJson('/api/editor').then(setList).catch(e=>setNotice(e.message));
@@ -40,7 +55,7 @@ function Studio() {
       let next;
       if (id) {
         const data=await requestJson('/api/editor?id='+encodeURIComponent(id));
-        next={...data, tagText:data.tags.join(', ')};
+        next={...data, tagText:data.tags.join(', '), category:data.category ?? ''};
       } else next=fresh();
       setEditorVersion(version => version + 1);
       setDoc(next);setDirty(false);setPreview(false);setPublishedUrl('');
@@ -52,7 +67,7 @@ function Studio() {
     if (action==='unpublish' && !window.confirm('발행을 취소할까요? 현재 내용은 초안으로 저장되고 방문자에게 보이지 않아요.')) return;
     saving.current=true;setBusy(true);setNotice('');
     try {
-      const payload={ ...doc, tags:doc.tagText.split(',').map(t=>t.trim()).filter(Boolean), action };
+      const payload={ ...doc, tags:doc.tagText.split(',').map(t=>t.trim()).filter(Boolean), category:categoryValue || null, action };
       const saved=await requestJson('/api/editor?id='+encodeURIComponent(doc.id),{
         method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
       });
@@ -86,6 +101,17 @@ function Studio() {
       {doc && <div><fieldset disabled={busy}>
         <label>제목<input value={doc.title} maxLength={160} onChange={e=>update('title',e.target.value)} placeholder="글 제목" /></label>
         <label>한 줄 소개<input value={doc.summary} maxLength={600} onChange={e=>update('summary',e.target.value)} /></label>
+        <label>카테고리<span className="field-row">
+          <select value={categoryValue} onChange={e=>update('category',e.target.value)}>
+            <option value="">미분류</option>
+            {categoryTree(categories).map(parent => [
+              <option key={parent.id} value={parent.id}>{parent.name}</option>,
+              ...parent.children.map(child => <option key={child.id} value={child.id}>{'\u00a0\u00a0└ ' + child.name}</option>)
+            ])}
+          </select>
+          <a href="/mypage/#categories" target="_blank" rel="noopener">카테고리 관리 ↗</a></span>
+          {categoryState.error && <small role="status">카테고리 목록을 불러오지 못했어요.</small>}
+        </label>
         <label>태그<input value={doc.tagText} onChange={e=>update('tagText',e.target.value)} placeholder="React, 개발 기록" /></label>
         <div className="edit-tabs"><button aria-pressed={!preview} onClick={()=>setPreview(false)}>본문 작성</button>
         <button aria-pressed={preview} onClick={()=>setPreview(true)}>미리보기</button></div>

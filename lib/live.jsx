@@ -22,5 +22,5 @@ export function useResource(path, initial) {
       });
     return () => controller.abort();
   }, [path]);
-  return state.path === path ? { data:state.data ?? initial, error:state.error } : { data:initial };
+  return state.path === path ? { data:state.data ?? initial, error:state.error, loading:false } : { data:initial, loading:!!path };
 }

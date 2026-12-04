@@ -1,7 +1,8 @@
 import Link from 'next/link';
+import { postsUrl } from '../lib/categories';
 
 export function tagUrl(tag) {
-  return tag ? '/posts/?tag=' + encodeURIComponent(tag) : '/posts/';
+  return postsUrl({ tag });
 }
 
 export function Tags({ tags, linked = false }) {
@@ -10,13 +11,15 @@ export function Tags({ tags, linked = false }) {
     : <span key={tag} className="chip">{tag}</span>)}</span>;
 }
 
-export default function EntryList({ entries, full = false }) {
-  return entries.map(entry =>
-    <Link className="row" href={entry.url} key={entry.url}>
+export default function EntryList({ entries, full = false, category }) {
+  return entries.map(entry => {
+    const label = category?.(entry);
+    return <Link className="row" href={entry.url} key={entry.url}>
       <span className="rowtitle">{entry.title}</span>
       <time dateTime={entry.date}>{entry.date.replaceAll('-', '.')}</time>
       {full && <span className="summary">{entry.summary}</span>}
-      <Tags tags={entry.tags} />
-    </Link>
-  );
+      <span className="chips">{label && <span className="chip category-chip">{label}</span>}
+        {entry.tags.map(tag => <span key={tag} className="chip">{tag}</span>)}</span>
+    </Link>;
+  });
 }

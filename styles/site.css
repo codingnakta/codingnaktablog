@@ -89,7 +89,8 @@ h1 { font-size: clamp(27px,2.4vw,34px); line-height: 1.4; letter-spacing: -.035e
 }
 @media (max-width: 450px) {
   .shell,.narrow { padding-inline: 19px; }
-  .row time { grid-column: 1; grid-row: auto; order: 1; }
+  .row > * { grid-column: 1; }
+  .row time { grid-row: auto; order: 1; }
 }
 #__next { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .hljs-keyword, .hljs-selector-tag { color: var(--olive); }
@@ -151,3 +152,56 @@ h1 { font-size: clamp(27px,2.4vw,34px); line-height: 1.4; letter-spacing: -.035e
 .prose mark { border-radius:2px; color:inherit; }
 .studio .prose ul { padding-inline-start:1.5em; list-style:disc; }
 .prose blockquote { margin-inline:0; padding-left:16px; border-left:3px solid #a7b587; }
+
+/* Categories */
+.posts-layout { display:grid; grid-template-columns:200px minmax(0,1fr); gap:48px; align-items:start; }
+.category-nav { display:block; position:sticky; top:24px; }
+.category-nav h2 { font:600 12px/1.6 var(--mono); color:var(--muted); letter-spacing:.04em; margin:0 0 8px 10px; }
+.category-nav ul { list-style:none; padding:0; margin:0; }
+.category-nav ul ul { margin:2px 0 6px 14px; padding-left:6px; border-left:1px solid var(--line); }
+.category-nav a { display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:5px 10px; border-radius:6px; font-size:15px; color:#3d453c; }
+.category-nav ul ul a { font-size:14px; color:var(--muted); }
+.category-nav a:hover { background:#eef0eb; color:var(--ink); }
+.category-nav a[aria-current] { background:#e6ecd8; color:#2f3a10; font-weight:700; }
+.category-nav small { font:12px/1.6 var(--mono); color:#8a9188; font-weight:400; }
+.posts-main .section-title { margin-top:28px; }
+.posts-main .section-title span { font:13px/1.6 var(--mono); color:var(--muted); }
+.chip.category-chip { background:#e6ecd8; color:#3f4d1c; }
+.empty-note { color:var(--muted); padding:24px 0; }
+.crumbs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; font-size:14px; }
+.crumbs a { color:#576526; font-weight:600; }
+.crumbs a + a::before { content:'›'; margin-right:6px; color:var(--muted); font-weight:400; }
+@media (max-width: 760px) {
+  .posts-layout { grid-template-columns:1fr; gap:20px; }
+  .category-nav { position:static; }
+  .category-nav h2 { margin-bottom:10px; }
+  .category-nav h2 { margin-left:0; }
+  .category-nav ul { display:flex; flex-wrap:wrap; gap:6px; }
+  .category-nav li, .category-nav ul ul { display:contents; }
+  .category-nav a, .category-nav ul ul a { border:1px solid #cdd2ca; border-radius:24px; padding:3px 12px; font-size:14px; }
+  .category-nav ul ul a span::before { content:'└ '; color:#a0a79e; }
+}
+
+.studio select { display:block; font:inherit; background:white; color:var(--ink); border:1px solid #cdd2ca; border-radius:7px; padding:9px 12px; }
+.field-row { display:flex; align-items:center; gap:14px; margin-top:4px; }
+.field-row select { min-width:220px; max-width:100%; }
+.field-row a { font-weight:400; font-size:14px; color:var(--muted); }
+.field-row a:hover { color:var(--ink); }
+
+.category-manager { margin-top:56px; padding-top:32px; border-top:1px solid var(--line); }
+.category-manager .hint { color:var(--muted); font-size:14px; margin:-8px 0 18px; }
+.category-list, .category-list ul { list-style:none; padding:0; margin:0; }
+.category-list ul { margin-left:22px; }
+.category-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.studio .category-row input { flex:1; margin:0; padding:7px 11px; }
+.category-row.child input { font-size:15px; }
+.category-branch { color:#a0a79e; flex:none; }
+.category-tools { display:flex; gap:2px; flex:none; }
+.studio .category-tools button { display:inline-flex; align-items:center; justify-content:center; gap:3px; min-width:32px; height:32px; padding:0 6px; border-color:transparent; background:transparent; color:#5c645b; }
+.studio .category-tools button:hover:not(:disabled) { background:#eef0eb; color:var(--ink); }
+.studio .category-tools .danger:hover:not(:disabled) { background:#fbe9e7; color:#b3261e; }
+.studio .category-tools button:disabled { opacity:.3; }
+.studio .category-tools .add-child { font-size:13px; padding:0 8px; }
+.studio .add-category { display:inline-flex; align-items:center; gap:6px; margin:6px 0 24px; border-style:dashed; border-color:#b9c0b5; color:#3d453c; }
+.category-manager .profile-actions small { color:var(--muted); }
+@media (max-width: 450px) { .studio .category-tools .add-child span { display:none; } }
