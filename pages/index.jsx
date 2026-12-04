@@ -1,15 +1,17 @@
 import { useResource } from '../lib/live';
+import defaults from '../functions/profile-defaults.json';
 import Link from 'next/link';
 import EntryList from '../components/EntryList';
 import NoteSearch from '../components/NoteSearch';
 
 export default function Home() {
   const {data: posts, error} = useResource('/api/posts', []);
+  const {data: profile} = useResource('/api/profile', defaults);
   return <section className="shell home">
     <div className="hero">
       <div className="intro">
-        <h1>이것저것 만들고,<br />부딪힌 문제를 기록합니다.</h1>
-        <p>코딩낙타의 작업 노트입니다. 개발하다 만난 문제와 그 답을 찾아가는 과정을 남깁니다.</p>
+        <h1>{profile.headline}</h1>
+        <p className="intro-copy">{profile.description}</p>
         <div className="actions"><Link className="olive" href="/projects/">프로젝트 보기 ›</Link><Link href="/about/">소개</Link></div>
       </div>
       <NoteSearch posts={posts} />

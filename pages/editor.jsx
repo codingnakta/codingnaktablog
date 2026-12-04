@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useResource, requestJson } from '../lib/live';
 import ArticleBody from '../components/ArticleBody';
+
+const RichEditor = dynamic(() => import('../components/RichEditor'), { ssr: false });
 
 const fresh = () => ({ id:crypto.randomUUID(), revision:0, title:'', summary:'', tagText:'', body:'', live:false });
 
 function Studio() {
   const [doc,setDoc] = useState(null);
+  const [editorVersion,setEditorVersion] = useState(0);
   const [list,setList] = useState([]);
   const [busy,setBusy] = useState(false);
   const [dirty,setDirty] = useState(false);
@@ -38,6 +42,7 @@ function Studio() {
         const data=await requestJson('/api/editor?id='+encodeURIComponent(id));
         next={...data, tagText:data.tags.join(', ')};
       } else next=fresh();
+      setEditorVersion(version => version + 1);
       setDoc(next);setDirty(false);setPreview(false);setPublishedUrl('');
     } catch(e) { setNotice(e.message); }
     finally { setBusy(false); }
@@ -72,7 +77,7 @@ function Studio() {
     finally {saving.current=false;setBusy(false);}
   }
   return <section className="shell page studio">
-    <div className="studiohead"><h1>글쓰기</h1><button disabled={busy} onClick={()=>open(null)}>새 글</button></div>
+    <div className="studiohead"><h1>글쓰기</h1><div className="studio-links"><Link href="/mypage/">마이페이지</Link><button disabled={busy} onClick={()=>open(null)}>새 글</button></div></div>
     <div className="studio-grid">
       <aside><h2>내 글</h2><ul>{list.map(item=><li key={item.id}>
         <button disabled={busy} aria-current={item.id===doc?.id?'true':undefined} onClick={()=>open(item.id)}>
@@ -84,8 +89,12 @@ function Studio() {
         <label>태그<input value={doc.tagText} onChange={e=>update('tagText',e.target.value)} placeholder="React, 개발 기록" /></label>
         <div className="edit-tabs"><button aria-pressed={!preview} onClick={()=>setPreview(false)}>본문 작성</button>
         <button aria-pressed={preview} onClick={()=>setPreview(true)}>미리보기</button></div>
-        {preview ? <div className="draft-preview"><h2>{doc.title || '제목 없는 글'}</h2><ArticleBody body={doc.body || '아직 작성한 본문이 없어요.'} /></div> :
-        <textarea aria-label="Markdown 본문" value={doc.body} maxLength={120000} placeholder="Markdown으로 내용을 작성하세요." onChange={e=>update('body',e.target.value)} />}
+        {preview ? <div className="draft-preview"><h2>{doc.title || '제목 없는 글'}</h2><ArticleBody bodyFormat={doc.bodyFormat} body={doc.body || '아직 작성한 본문이 없어요.'} /></div> :
+        <RichEditor key={doc.id + ':' + editorVersion} body={doc.body} bodyFormat={doc.bodyFormat} disabled={busy}
+          onChange={body => {
+            setDoc(current => ({ ...current, body, bodyFormat: 'html' }));
+            setDirty(true); setNotice(''); setPublishedUrl('');
+          }} />}
         <div className="edit-actions"><small>{busy?'처리 중…':dirty?'저장하지 않은 변경 사항':''}</small>
         {list.some(item=>item.id===doc.id) && <button onClick={remove}>글 삭제</button>}
         {doc.live && <button onClick={()=>save('unpublish')}>발행 취소</button>}

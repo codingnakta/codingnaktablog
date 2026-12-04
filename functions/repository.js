@@ -1,3 +1,4 @@
+const { cleanRichText, hasRichContent } = require('./rich-text');
 const seeds = require('./seeds.json');
 const seedMap = new Map(seeds.map(post => [post.slug, post]));
 class BlogError extends Error {
@@ -10,9 +11,15 @@ function content(input) {
   if (!Array.isArray(input.tags) || input.tags.length > 15 || input.tags.some(t=>typeof t !== 'string' || t.length>40))
     throw new BlogError(400,'태그를 확인해 주세요.');
   const data = {title: input.title.trim(), summary: input.summary.trim(), body: input.body, tags:[...new Set(input.tags.map(t=>t.trim()).filter(Boolean))]};
+  if (input.bodyFormat === 'html') {
+    data.body = cleanRichText(input.body);
+    data.bodyFormat = 'html';
+  } else if (input.bodyFormat && input.bodyFormat !== 'markdown') {
+    throw new BlogError(400, '지원하지 않는 본문 형식입니다.');
+  }
   if (!Number.isSafeInteger(input.revision) || input.revision<0 || !['draft','publish','unpublish'].includes(input.action))
     throw new BlogError(400,'저장 요청을 확인해 주세요.');
-  if (input.action === 'publish' && (!data.title || !data.body.trim())) throw new BlogError(400,'제목과 본문을 입력해 주세요.');
+  if (input.action === 'publish' && (!data.title || !(data.bodyFormat === 'html' ? hasRichContent(data.body) : data.body.trim()))) throw new BlogError(400,'제목과 본문을 입력해 주세요.');
   return data;
 }
 function urlFor(id) { return seedMap.get(id)?.url ?? '/read/?id='+id; }
