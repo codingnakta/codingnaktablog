@@ -181,8 +181,18 @@ test('categories are public, owner-editable, two levels deep, and reject stale u
     [{id:'empty', name:'  ', parent:null}],
     Array.from({length:61}, (_, i) => ({id:'c'+i, name:'카테고리'+i, parent:null}))
   ];
+  const described = await request(handler, path, {method:'PUT', cookie:'owner',
+    body:{items:[{...items[0], description:'  만들면서 배운 것  '}, items[1], {...items[2], description:''}], revision:1}});
+  assert.equal(described.status, 200);
+  assert.equal(described.body.items[0].description, '만들면서 배운 것');
+  assert.equal('description' in described.body.items[2], false);
+  invalid.push(
+    [{...items[0], description:'x'.repeat(61)}, items[1], items[2]],
+    [items[0], {...items[1], description:'하위 부제'}, items[2]],
+    [{...items[0], description:42}, items[1], items[2]]
+  );
   for (const body of invalid) {
-    assert.equal((await request(handler, path, {method:'PUT', cookie:'owner', body:{items:body, revision:1}})).status, 400);
+    assert.equal((await request(handler, path, {method:'PUT', cookie:'owner', body:{items:body, revision:2}})).status, 400);
   }
   assert.equal((await request(handler, path, {method:'DELETE', cookie:'owner', body:{}})).status, 405);
 });

@@ -20,7 +20,11 @@ function cleanCategories(items) {
     const key = (parent ?? '') + '\n' + name.toLocaleLowerCase();
     if (names.has(key)) throw new BlogError(400, `같은 위치에 '${name}' 카테고리가 이미 있어요.`);
     names.add(key);
-    const clean = { id, name, parent };
+    const description = typeof item?.description === 'string' ? item.description.trim() : '';
+    if ((item?.description !== undefined && item.description !== null && typeof item.description !== 'string') || description.length > 60)
+      throw new BlogError(400, '카테고리 부제는 60자까지 입력할 수 있어요.');
+    if (description && parent !== null) throw new BlogError(400, '부제는 상위 카테고리에만 달 수 있어요.');
+    const clean = description ? { id, name, parent, description } : { id, name, parent };
     seen.set(id, clean);
     return clean;
   });

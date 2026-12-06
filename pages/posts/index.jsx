@@ -25,8 +25,11 @@ export default function Posts() {
   const label = id => categoryPath(categories, id).map(item => item.name).join(' › ');
   const heading = category === UNCATEGORIZED ? '미분류' : category ? label(category) : '전체 글';
   const uncategorized = categories.length ? count(UNCATEGORIZED) : 0;
-  const item = (id, name, total) => <Link href={postsUrl({ category: id })} shallow scroll={false}
-    aria-current={id === category ? 'true' : undefined}><span>{name}</span><small>{total}</small></Link>;
+  const item = (id, name, total, description) => <Link href={postsUrl({ category: id })} shallow scroll={false}
+    aria-current={id === category ? 'true' : undefined}>
+    <span>{name}{description && <em className="category-subtitle">{description}</em>}</span><small>{total}</small></Link>;
+  const selected = categories.find(entry => entry.id === category);
+  const subtitle = selected && !selected.parent ? selected.description : '';
 
   return <section className="shell page">
     <h1>글</h1><p className="lead">개발하면서 만난 문제와 해결 과정을 기록합니다.</p>
@@ -36,7 +39,7 @@ export default function Posts() {
         <ul>
           <li>{item('', '전체', posts.length)}</li>
           {categoryTree(categories).map(parent => <li key={parent.id}>
-            {item(parent.id, parent.name, count(parent.id))}
+            {item(parent.id, parent.name, count(parent.id), parent.description)}
             {parent.children.length > 0 && <ul>{parent.children.map(child =>
               <li key={child.id}>{item(child.id, child.name, count(child.id))}</li>)}</ul>}
           </li>)}
@@ -49,6 +52,7 @@ export default function Posts() {
             aria-current={value === tag ? 'true' : undefined}>{value || '모든 태그'}</Link>
         )}</nav>
         <div className="section-title" aria-live="polite"><strong>{heading}</strong><span>{visible.length}편</span></div>
+        {subtitle && <p className="category-lead">{subtitle}</p>}
         {error && <p role="status">최신 글을 불러오지 못했어요.</p>}
         <EntryList entries={visible} full category={post => label(postCategory(categories, post))} />
         {!visible.length && !error && !loading && <p className="empty-note">여기에 해당하는 글이 아직 없어요.</p>}

@@ -4,10 +4,10 @@ import { requestJson } from '../lib/live';
 import { categoryTree } from '../lib/categories';
 
 const newId = () => crypto.randomUUID().slice(0, 8);
-const toTree = items => categoryTree(items).map(({ id, name, children }) =>
-  ({ id, name, children: children.map(child => ({ id: child.id, name: child.name })) }));
+const toTree = items => categoryTree(items).map(({ id, name, description, children }) =>
+  ({ id, name, description: description ?? '', children: children.map(child => ({ id: child.id, name: child.name })) }));
 const toItems = tree => tree.flatMap(parent => [
-  { id: parent.id, name: parent.name.trim(), parent: null },
+  { id: parent.id, name: parent.name.trim(), parent: null, description: parent.description.trim() },
   ...parent.children.map(child => ({ id: child.id, name: child.name.trim(), parent: parent.id }))
 ]);
 const swap = (list, index, step) => {
@@ -17,13 +17,17 @@ const swap = (list, index, step) => {
 };
 const ICON = { size: 16, 'aria-hidden': true };
 
-function Row({ item, child, first, last, autoFocus, onRename, onMove, onRemove, onAddChild }) {
+function Row({ item, child, first, last, autoFocus, onRename, onDescribe, onMove, onRemove, onAddChild }) {
   const name = item.name.trim() || (child ? '새 하위 카테고리' : '새 카테고리');
   return <div className={child ? 'category-row child' : 'category-row'}>
     {child && <CornerDownRight className="category-branch" {...ICON} />}
-    <input value={item.name} maxLength={30} autoFocus={autoFocus} required
-      placeholder={child ? '하위 카테고리 이름' : '카테고리 이름'} aria-label={child ? '하위 카테고리 이름' : '카테고리 이름'}
-      onChange={event => onRename(event.target.value)} />
+    <span className="category-fields">
+      <input value={item.name} maxLength={30} autoFocus={autoFocus} required
+        placeholder={child ? '하위 카테고리 이름' : '카테고리 이름'} aria-label={child ? '하위 카테고리 이름' : '카테고리 이름'}
+        onChange={event => onRename(event.target.value)} />
+      {onDescribe && <input className="category-description" value={item.description} maxLength={60}
+        placeholder="부제 (선택)" aria-label={name + ' 부제'} onChange={event => onDescribe(event.target.value)} />}
+    </span>
     <span className="category-tools">
       <button type="button" title="위로" aria-label={name + ' 위로'} disabled={first} onClick={() => onMove(-1)}><ChevronUp {...ICON} /></button>
       <button type="button" title="아래로" aria-label={name + ' 아래로'} disabled={last} onClick={() => onMove(1)}><ChevronDown {...ICON} /></button>
@@ -54,7 +58,7 @@ export default function CategoryManager({ initial }) {
   const updateParent = (index, patch) => change(tree.map((parent, i) => i === index ? { ...parent, ...patch(parent) } : parent));
   function addParent() {
     const id = newId(); setAdded(id);
-    change([...tree, { id, name: '', children: [] }]);
+    change([...tree, { id, name: '', description: '', children: [] }]);
   }
   function addChild(index) {
     const id = newId(); setAdded(id);
@@ -89,6 +93,7 @@ export default function CategoryManager({ initial }) {
       <ul className="category-list">{tree.map((parent, index) => <li key={parent.id}>
         <Row item={parent} first={index === 0} last={index === tree.length - 1} autoFocus={parent.id === added}
           onRename={name => updateParent(index, () => ({ name }))}
+          onDescribe={description => updateParent(index, () => ({ description }))}
           onMove={step => change(swap(tree, index, step))}
           onRemove={() => removeParent(index)} onAddChild={() => addChild(index)} />
         {parent.children.length > 0 && <ul>{parent.children.map((child, childIndex) => <li key={child.id}>
