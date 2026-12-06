@@ -2,6 +2,7 @@ const { resolve, sep } = require('node:path');
 const { stat } = require('node:fs/promises');
 const { homepageProfile } = require('./profile');
 const { categoryStore } = require('./categories');
+const { projectRecords } = require('./projects');
 const RSS = require('rss');
 const { records, BlogError } = require('./repository');
 
@@ -38,7 +39,7 @@ function createBlogHandler({auth,db,ownerEmail,isEmulator=false,site=resolve(__d
       }
       const owner=await authenticated(req);
       if (req.path === '/api/session' && req.method==='GET') return res.json({owner});
-      if (!owner && (req.path === '/api/editor' || /^\/(editor|mypage)\/?$/.test(req.path))) {
+      if (!owner && (['/api/editor','/api/project-editor'].includes(req.path) || /^\/(editor|mypage|project-editor)\/?$/.test(req.path))) {
         if (req.path.startsWith('/api/')) throw new BlogError(401,'소유자 로그인이 필요합니다.');
         return res.redirect(302,'/login/?next='+encodeURIComponent(req.originalUrl));
       }
@@ -59,6 +60,15 @@ function createBlogHandler({auth,db,ownerEmail,isEmulator=false,site=resolve(__d
           return res.json(await categories.save(req.body));
         }
         throw new BlogError(405, '지원하지 않는 요청입니다.');
+      }
+      const validId=id=>typeof id==='string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) && id.length<=100;
+      if (req.path === '/api/projects' || req.path === '/api/project-editor') {
+        const id=req.query.id,editor=req.path==='/api/project-editor',projects=projectRecords(db);
+        if (id!==undefined && !validId(id)) throw new BlogError(400,'잘못된 프로젝트 주소입니다.');
+        if (['GET','HEAD'].includes(req.method)) return res.json(id?await projects.read(id,editor):await projects.list(editor));
+        if (req.method==='PUT' && editor && id) return res.json(await projects.save(id,req.body));
+        if (req.method==='DELETE' && editor && id) return res.json(await projects.remove(id,req.body));
+        throw new BlogError(405,'지원하지 않는 요청입니다.');
       }
       const data=records(db);
       if (req.path === '/api/posts' || req.path === '/api/editor') {
@@ -82,6 +92,10 @@ function createBlogHandler({auth,db,ownerEmail,isEmulator=false,site=resolve(__d
       if (/^\/read\/?$/.test(req.path)) {
         if (typeof req.query.id!=='string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(req.query.id) || req.query.id.length>100) throw new BlogError(404,'글을 찾을 수 없습니다.');
         await data.read(req.query.id,false);
+      }
+      if (/^\/project\/?$/.test(req.path)) {
+        if (!validId(req.query.id)) throw new BlogError(404,'프로젝트를 찾을 수 없습니다.');
+        await projectRecords(db).read(req.query.id,false);
       }
       let file=resolve(site,'.'+decodeURIComponent(req.path));
       if (file!==site && !file.startsWith(site+sep)) throw new BlogError(404,'주소를 확인해 주세요.');

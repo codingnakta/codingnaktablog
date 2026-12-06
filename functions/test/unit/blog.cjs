@@ -4,6 +4,7 @@ const {mkdtemp,writeFile,rm}=require('node:fs/promises');
 const {tmpdir}=require('node:os');
 const {join}=require('node:path');
 const {records}=require('../../repository');
+const {projectRecords}=require('../../projects');
 const {createBlogHandler}=require('../../handler');
 const seeds=require('../../seeds.json');
 const {memoryDb}=require('./helpers.cjs');
@@ -212,4 +213,57 @@ test('articles keep their category through drafts and publication', async () => 
     await assert.rejects(data.save('bad', {...draft, category}), {status:400});
   }
   assert.equal((await data.read(seeds[0].slug, false)).category, null);
+});
+
+const project={title:'블로그',summary:'개인 블로그',body:'<p>소개</p>',tags:['Next.js'],status:'active',period:'2026.12 –',
+  repoUrl:'https://github.com/example/blog',siteUrl:'',revision:0,action:'draft'};
+
+test('projects stay private until published and can be unpublished and deleted', async () => {
+  const data = projectRecords(memoryDb());
+  await data.save('blog', project);
+  await assert.rejects(data.read('blog', false), {status:404});
+  assert.deepEqual(await data.list(false), []);
+  assert.equal((await data.list(true))[0].live, false);
+  const published = await data.save('blog', {...project, revision:1, action:'publish'});
+  assert.equal(published.url, '/project/?id=blog');
+  const live = await data.read('blog', false);
+  assert.equal(live.repoUrl, 'https://github.com/example/blog');
+  assert.equal(live.status, 'active');
+  assert.equal((await data.list(false))[0].body, undefined);
+  await data.save('blog', {...project, title:'바뀐 초안', revision:2});
+  assert.equal((await data.read('blog', false)).title, '블로그');
+  await assert.rejects(data.save('blog', {...project, revision:2}), {status:409});
+  await data.save('blog', {...project, revision:3, action:'unpublish'});
+  await assert.rejects(data.read('blog', false), {status:404});
+  await assert.rejects(data.remove('blog', {revision:3}), {status:409});
+  await data.remove('blog', {revision:4});
+  await assert.rejects(data.read('blog', true), {status:404});
+  assert.deepEqual(await data.list(true), []);
+  await assert.rejects(data.save('blog', {...project, revision:5}), {status:404});
+});
+
+test('project input is validated', async () => {
+  const data = projectRecords(memoryDb());
+  for (const bad of [{status:'unknown'}, {repoUrl:'javascript:alert(1)'}, {siteUrl:'not a url'}, {period:'x'.repeat(41)},
+    {tags:'Next.js'}, {title:' ', action:'publish'}]) {
+    await assert.rejects(data.save('bad', {...project, ...bad}), {status:400});
+  }
+  await data.save('clean', {...project, body:'<p onclick="x()">소개<script>x()</script></p>'});
+  assert.ok(!(await data.read('clean', true)).body.includes('script'));
+});
+
+test('project pages and editor API respect ownership; posts can link a project', async () => {
+  const {handler, data} = fixture(), path = '/api/project-editor?id=site';
+  assert.equal((await request(handler, path, {method:'PUT', body:{...project, action:'publish'}})).status, 401);
+  assert.equal((await request(handler, '/api/project-editor')).status, 401);
+  assert.equal((await request(handler, '/project-editor/')).status, 302);
+  assert.equal((await request(handler, '/api/projects?id=site', {method:'PUT', cookie:'owner', body:project})).status, 405);
+  assert.equal((await request(handler, '/project/?id=site')).status, 404);
+  assert.equal((await request(handler, path, {method:'PUT', cookie:'owner', body:{...project, action:'publish'}})).status, 200);
+  assert.equal((await request(handler, '/api/projects')).body[0].id, 'site');
+  assert.equal((await request(handler, '/api/projects?id=site')).body.title, project.title);
+  assert.equal((await request(handler, '/api/projects?id=Bad')).status, 400);
+  await data.save('linked', {...draft, project:'site', action:'publish'});
+  assert.equal((await request(handler, '/api/posts')).body.find(p => p.slug === 'linked').project, 'site');
+  await assert.rejects(data.save('linked', {...draft, project:'Bad Id', revision:1}), {status:400});
 });

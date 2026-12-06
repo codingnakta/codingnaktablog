@@ -24,3 +24,17 @@ export function useResource(path, initial) {
   }, [path]);
   return state.path === path ? { data:state.data ?? initial, error:state.error, loading:false } : { data:initial, loading:!!path };
 }
+
+// For lists managed in another tab (categories, projects): reload whenever this tab regains focus.
+export function useFocusRefresh(path) {
+  const [state, setState] = useState({ data:null, error:'' });
+  useEffect(() => {
+    const load = () => requestJson(path)
+      .then(data => setState({ data, error:'' }))
+      .catch(error => setState(current => ({ ...current, error:error.message })));
+    load();
+    window.addEventListener('focus', load);
+    return () => window.removeEventListener('focus', load);
+  }, [path]);
+  return state;
+}

@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { useResource, requestJson } from '../lib/live';
+import { useResource, requestJson, useFocusRefresh } from '../lib/live';
 import ArticleBody from '../components/ArticleBody';
 import { categoryTree } from '../lib/categories';
 
 const RichEditor = dynamic(() => import('../components/RichEditor'), { ssr: false });
 
-const fresh = () => ({ id:crypto.randomUUID(), revision:0, title:'', summary:'', tagText:'', category:'', body:'', live:false });
-const NO_CATEGORIES = { items: [] };
+const fresh = () => ({ id:crypto.randomUUID(), revision:0, title:'', summary:'', tagText:'', category:'', project:'', body:'', live:false });
+// Keep a choice that no longer exists only while the list is unknown; a failed load must not erase it.
+const existing = (list, value) => !list || list.some(item => item.id === value) ? value || '' : '';
 
 function Studio() {
   const [doc,setDoc] = useState(null);
@@ -20,19 +21,12 @@ function Studio() {
   const [notice,setNotice] = useState('');
   const [publishedUrl,setPublishedUrl] = useState('');
   const saving = useRef(false);
-  const [categoryState,setCategoryState] = useState({ items:null, error:'' });
-  useEffect(() => {
-    // Categories are managed in another tab; refresh them whenever this tab regains focus.
-    const load = () => requestJson('/api/categories')
-      .then(data => setCategoryState({ items:data.items, error:'' }))
-      .catch(e => setCategoryState(current => ({ ...current, error:e.message })));
-    load();
-    window.addEventListener('focus', load);
-    return () => window.removeEventListener('focus', load);
-  }, []);
-  const categories = categoryState.items ?? NO_CATEGORIES.items;
-  // Drop a deleted category only against a loaded list; a failed load must not erase the choice.
-  const categoryValue = doc && (!categoryState.items || categories.some(item => item.id === doc.category)) ? doc.category || '' : '';
+  const categoryState = useFocusRefresh('/api/categories');
+  const projectState = useFocusRefresh('/api/project-editor');
+  const categories = categoryState.data?.items ?? [];
+  const projects = projectState.data ?? [];
+  const categoryValue = doc ? existing(categoryState.data?.items, doc.category) : '';
+  const projectValue = doc ? existing(projectState.data, doc.project) : '';
   useEffect(() => {
     setDoc(fresh());
     requestJson('/api/editor').then(setList).catch(e=>setNotice(e.message));
@@ -55,7 +49,7 @@ function Studio() {
       let next;
       if (id) {
         const data=await requestJson('/api/editor?id='+encodeURIComponent(id));
-        next={...data, tagText:data.tags.join(', '), category:data.category ?? ''};
+        next={...data, tagText:data.tags.join(', '), category:data.category ?? '', project:data.project ?? ''};
       } else next=fresh();
       setEditorVersion(version => version + 1);
       setDoc(next);setDirty(false);setPreview(false);setPublishedUrl('');
@@ -67,7 +61,7 @@ function Studio() {
     if (action==='unpublish' && !window.confirm('발행을 취소할까요? 현재 내용은 초안으로 저장되고 방문자에게 보이지 않아요.')) return;
     saving.current=true;setBusy(true);setNotice('');
     try {
-      const payload={ ...doc, tags:doc.tagText.split(',').map(t=>t.trim()).filter(Boolean), category:categoryValue || null, action };
+      const payload={ ...doc, tags:doc.tagText.split(',').map(t=>t.trim()).filter(Boolean), category:categoryValue || null, project:projectValue || null, action };
       const saved=await requestJson('/api/editor?id='+encodeURIComponent(doc.id),{
         method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
       });
@@ -111,6 +105,14 @@ function Studio() {
           </select>
           <a href="/mypage/#categories" target="_blank" rel="noopener">카테고리 관리 ↗</a></span>
           {categoryState.error && <small role="status">카테고리 목록을 불러오지 못했어요.</small>}
+        </label>
+        <label>프로젝트<span className="field-row">
+          <select value={projectValue} onChange={e=>update('project',e.target.value)}>
+            <option value="">없음</option>
+            {projects.map(item => <option key={item.id} value={item.id}>{(item.title || '이름 없는 프로젝트') + (item.live ? '' : ' (임시저장)')}</option>)}
+          </select>
+          <a href="/project-editor/" target="_blank" rel="noopener">프로젝트 관리 ↗</a></span>
+          {projectState.error && <small role="status">프로젝트 목록을 불러오지 못했어요.</small>}
         </label>
         <label>태그<input value={doc.tagText} onChange={e=>update('tagText',e.target.value)} placeholder="React, 개발 기록" /></label>
         <div className="edit-tabs"><button aria-pressed={!preview} onClick={()=>setPreview(false)}>본문 작성</button>

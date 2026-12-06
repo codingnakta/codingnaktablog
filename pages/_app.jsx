@@ -14,7 +14,10 @@ export default function App({ Component, pageProps }) {
   useEffect(() => {
     if (session?.owner) import('../lib/firebase/client').then(m => m.enableAnalytics()).catch(() => {});
   }, [session?.owner]);
-  const section = router.asPath.split('/')[1];
+  const path = router.asPath.split(/[/?#]/)[1];
+  // Detail and editor pages belong to the tab their content lives under.
+  const section = { read: 'posts', editor: 'posts', project: 'projects', 'project-editor': 'projects' }[path] ?? path;
+  const create = section === 'projects' ? ['/project-editor/', '프로젝트 만들기'] : ['/editor/', '글쓰기'];
   const title = pageProps.entry?.title ?? Component.title ?? '작업 노트';
   return <>
     <Head>
@@ -28,7 +31,7 @@ export default function App({ Component, pageProps }) {
       <Link className="brand" href="/"><img src="/assets/camel.svg" width="26" height="18" alt="" />CodingNakta</Link>
       <nav aria-label="주 메뉴">{navigation.map(([slug, label]) =>
         <Link key={slug} href={'/' + slug + '/'} aria-current={section === slug ? 'page' : undefined}>{label}</Link>
-      )}{session?.owner && <Link className="write-link" href="/editor/">글쓰기</Link>}
+      )}{session?.owner && <Link className="write-link" href={create[0]}>{create[1]}</Link>}
       </nav>
     </div></header>
     <main id="main"><Component {...pageProps} /></main>
