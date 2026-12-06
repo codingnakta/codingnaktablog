@@ -2,6 +2,7 @@ import Head from 'next/head';
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import '@fontsource-variable/noto-sans-kr';
 import '../styles/site.css';
 import { useResource } from '../lib/live';
 
