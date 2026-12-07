@@ -1,7 +1,10 @@
 const { cleanRichText } = require('./rich-text');
 const { BlogError } = require('./repository');
 
-const STATUSES = ['active', 'done', 'paused'];
+const STATUSES = ['planning', 'developing', 'ready', 'live', 'paused', 'done', 'ended'];
+// Statuses saved before the detailed list existed.
+const LEGACY = { active: 'developing', paused: 'paused', done: 'done' };
+const withStatus = data => ({ ...data, status: LEGACY[data.status] ?? data.status });
 
 function link(value) {
   if (value === undefined || value === null || value === '') return '';
@@ -34,7 +37,7 @@ function content(input) {
 const urlFor = id => '/project/?id=' + id;
 function liveEntry(id, row) {
   if (!row?.published || row.deleted) return null;
-  return { ...row.published, id, url: urlFor(id), date: row.publishedAt.slice(0, 10) };
+  return { ...withStatus(row.published), id, url: urlFor(id), date: row.publishedAt.slice(0, 10) };
 }
 
 function projectRecords(db) {
@@ -42,7 +45,7 @@ function projectRecords(db) {
   return {
     async list(editor) {
       const rows = (await projects.get()).docs.map(doc => [doc.id, doc.data()]).filter(([, row]) => !row.deleted);
-      if (editor) return rows.map(([id, row]) => ({ id, title: row.draft.title, revision: row.revision, live: !!row.published, updated: row.updatedAt }))
+      if (editor) return rows.map(([id, row]) => ({ id, title: row.draft.title, repoUrl: row.draft.repoUrl, revision: row.revision, live: !!row.published, updated: row.updatedAt }))
         .sort((a, b) => b.updated.localeCompare(a.updated));
       return rows.map(([id, row]) => liveEntry(id, row)).filter(Boolean)
         .map(({ body, ...meta }) => meta).sort((a, b) => b.date.localeCompare(a.date));
@@ -50,7 +53,7 @@ function projectRecords(db) {
     async read(id, editor) {
       const row = (await projects.doc(id).get()).data();
       if (!row || row.deleted) throw new BlogError(404, '프로젝트를 찾을 수 없습니다.');
-      if (editor) return { ...row.draft, id, revision: row.revision, live: !!row.published };
+      if (editor) return { ...withStatus(row.draft), id, revision: row.revision, live: !!row.published };
       const live = liveEntry(id, row);
       if (!live) throw new BlogError(404, '프로젝트를 찾을 수 없습니다.');
       return live;

@@ -50,7 +50,7 @@ function ColorMenu({ label, Icon, options, current, emptyColor, onChange }) {
   </div>;
 }
 
-export default function RichEditor({ body, bodyFormat, disabled, onChange }) {
+export default function RichEditor({ body, bodyFormat, disabled, onChange, onNormalize }) {
   const [linkInput, setLinkInput] = useState(null);
   const [error, setError] = useState('');
   const editor = useEditor({
@@ -58,6 +58,8 @@ export default function RichEditor({ body, bodyFormat, disabled, onChange }) {
     immediatelyRender: false, shouldRerenderOnTransaction: true,
     editorProps: { attributes: { class: 'prose writing-surface', role: 'textbox',
       'aria-label': '글 본문', 'aria-multiline': 'true', 'data-placeholder': '본문을 입력하세요.' } },
+    // Imported HTML is reduced to what the editor supports, so save exactly what the owner sees.
+    onCreate: ({ editor: current }) => onNormalize?.(current.isEmpty ? '' : current.getHTML()),
     onUpdate: ({ editor: current }) => onChange(current.isEmpty ? '' : current.getHTML())
   });
   useEffect(() => { editor?.setEditable(!disabled, false); }, [editor, disabled]);

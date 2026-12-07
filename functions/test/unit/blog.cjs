@@ -215,7 +215,7 @@ test('articles keep their category through drafts and publication', async () => 
   assert.equal((await data.read(seeds[0].slug, false)).category, null);
 });
 
-const project={title:'블로그',summary:'개인 블로그',body:'<p>소개</p>',tags:['Next.js'],status:'active',period:'2026.12 –',
+const project={title:'블로그',summary:'개인 블로그',body:'<p>소개</p>',tags:['Next.js'],status:'developing',period:'2026.12 –',
   repoUrl:'https://github.com/example/blog',siteUrl:'',revision:0,action:'draft'};
 
 test('projects stay private until published and can be unpublished and deleted', async () => {
@@ -228,7 +228,7 @@ test('projects stay private until published and can be unpublished and deleted',
   assert.equal(published.url, '/project/?id=blog');
   const live = await data.read('blog', false);
   assert.equal(live.repoUrl, 'https://github.com/example/blog');
-  assert.equal(live.status, 'active');
+  assert.equal(live.status, 'developing');
   assert.equal((await data.list(false))[0].body, undefined);
   await data.save('blog', {...project, title:'바뀐 초안', revision:2});
   assert.equal((await data.read('blog', false)).title, '블로그');
@@ -240,6 +240,19 @@ test('projects stay private until published and can be unpublished and deleted',
   await assert.rejects(data.read('blog', true), {status:404});
   assert.deepEqual(await data.list(true), []);
   await assert.rejects(data.save('blog', {...project, revision:5}), {status:404});
+});
+
+test('projects saved with the old three statuses read as the detailed ones', async () => {
+  const db = memoryDb(), data = projectRecords(db);
+  await data.save('old', {...project, action:'publish'});
+  const rows = db.collection('projects').doc('old').rows;
+  const row = rows.get('old');
+  rows.set('old', {...row, draft:{...row.draft, status:'active'}, published:{...row.published, status:'active'}});
+  assert.equal((await data.read('old', false)).status, 'developing');
+  assert.equal((await data.read('old', true)).status, 'developing');
+  for (const status of ['planning','developing','ready','live','paused','done','ended'])
+    await data.save('s-'+status, {...project, status});
+  await assert.rejects(data.save('legacy-write', {...project, status:'active'}), {status:400});
 });
 
 test('project input is validated', async () => {

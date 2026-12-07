@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { FolderGit2 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useResource, requestJson } from '../lib/live';
 import ArticleBody from '../components/ArticleBody';
 import { STATUS_LABELS } from '../lib/projects';
+import GithubImport from '../components/GithubImport';
 
 const RichEditor = dynamic(() => import('../components/RichEditor'), { ssr: false });
 
-const fresh = () => ({ id:crypto.randomUUID(), revision:0, title:'', summary:'', status:'active', period:'',
+const fresh = () => ({ id:crypto.randomUUID(), revision:0, title:'', summary:'', status:'developing', period:'',
   tagText:'', repoUrl:'', siteUrl:'', body:'', live:false });
 
 function ProjectStudio() {
@@ -19,6 +21,7 @@ function ProjectStudio() {
   const [preview,setPreview] = useState(false);
   const [notice,setNotice] = useState('');
   const [publishedUrl,setPublishedUrl] = useState('');
+  const [importing,setImporting] = useState(false);
   const saving = useRef(false);
   useEffect(() => {
     setDoc(fresh());
@@ -45,17 +48,25 @@ function ProjectStudio() {
     } catch(e) { setNotice(e.message); }
     finally { setBusy(false); }
   }
+  function imported(fields) {
+    if (dirty && !window.confirm('저장하지 않은 내용을 닫고 GitHub 저장소를 새 프로젝트로 불러올까요?')) return;
+    setEditorVersion(version => version + 1);
+    setDoc({ ...fresh(), ...fields, fromGithub:true });
+    setDirty(true); setPreview(false); setPublishedUrl(''); setImporting(false);
+    setNotice(`'${fields.title}' 저장소를 불러왔어요. 내용을 확인한 뒤 임시저장하거나 발행해 주세요.`);
+  }
   async function save(action) {
     if (saving.current || !doc) return;
     if (action==='unpublish' && !window.confirm('발행을 취소할까요? 현재 내용은 초안으로 저장되고 방문자에게 보이지 않아요.')) return;
     saving.current=true;setBusy(true);setNotice('');
     try {
-      const payload={ ...doc, tags:doc.tagText.split(',').map(t=>t.trim()).filter(Boolean), action };
+      const { fromGithub, ...fields } = doc;
+      const payload={ ...fields, tags:doc.tagText.split(',').map(t=>t.trim()).filter(Boolean), action };
       const saved=await requestJson('/api/project-editor?id='+encodeURIComponent(doc.id),{
         method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
       });
       setDoc({...doc,revision:saved.revision,live:saved.live});setDirty(false);
-      setList(current=>[{id:doc.id,title:doc.title,live:saved.live},...current.filter(item=>item.id!==doc.id)]);
+      setList(current=>[{id:doc.id,title:doc.title,repoUrl:doc.repoUrl,live:saved.live},...current.filter(item=>item.id!==doc.id)]);
       setNotice(action==='publish'?'프로젝트를 발행했어요.':action==='unpublish'?'발행을 취소하고 초안으로 저장했어요.':'임시저장했어요.');
       setPublishedUrl(action==='publish'?saved.url:'');
     } catch(e) {setNotice(e.message);}
@@ -74,7 +85,11 @@ function ProjectStudio() {
     finally {saving.current=false;setBusy(false);}
   }
   return <section className="shell page studio">
-    <div className="studiohead"><h1>프로젝트 만들기</h1><div className="studio-links"><Link href="/editor/">글쓰기</Link><button disabled={busy} onClick={()=>open(null)}>새 프로젝트</button></div></div>
+    <div className="studiohead"><h1>프로젝트 만들기</h1><div className="studio-links"><Link href="/editor/">글쓰기</Link>
+      <button className="github-button" disabled={busy} aria-expanded={importing} onClick={()=>setImporting(value=>!value)}><FolderGit2 size={16} aria-hidden />GitHub에서 불러오기</button>
+      <button disabled={busy} onClick={()=>open(null)}>새 프로젝트</button></div></div>
+    {importing && <GithubImport registered={new Set(list.map(item=>item.repoUrl).filter(Boolean))}
+      onImport={imported} onClose={()=>setImporting(false)} />}
     <div className="studio-grid">
       <aside><h2>내 프로젝트</h2><ul>{list.map(item=><li key={item.id}>
         <button disabled={busy} aria-current={item.id===doc?.id?'true':undefined} onClick={()=>open(item.id)}>
@@ -98,7 +113,7 @@ function ProjectStudio() {
         <div className="edit-tabs"><button aria-pressed={!preview} onClick={()=>setPreview(false)}>소개 작성</button>
         <button aria-pressed={preview} onClick={()=>setPreview(true)}>미리보기</button></div>
         {preview ? <div className="draft-preview"><h2>{doc.title || '이름 없는 프로젝트'}</h2><ArticleBody bodyFormat="html" body={doc.body || '아직 작성한 소개가 없어요.'} /></div> :
-        <RichEditor key={doc.id + ':' + editorVersion} body={doc.body} bodyFormat="html" disabled={busy}
+        <RichEditor key={doc.id + ':' + editorVersion} body={doc.body} bodyFormat="html" disabled={busy} onNormalize={doc.fromGithub ? body => setDoc(current => ({ ...current, body })) : undefined}
           onChange={body => { setDoc(current => ({ ...current, body })); setDirty(true); setNotice(''); setPublishedUrl(''); }} />}
         <div className="edit-actions"><small>{busy?'처리 중…':dirty?'저장하지 않은 변경 사항':''}</small>
         {list.some(item=>item.id===doc.id) && <button onClick={remove}>프로젝트 삭제</button>}
