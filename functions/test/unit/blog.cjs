@@ -293,4 +293,8 @@ test('project pages and editor API respect ownership; posts can link a project',
   await data.save('linked', {...draft, project:'site', action:'publish'});
   assert.equal((await request(handler, '/api/posts')).body.find(p => p.slug === 'linked').project, 'site');
   await assert.rejects(data.save('linked', {...draft, project:'Bad Id', revision:1}), {status:400});
+  await data.save('linked', {...draft, project:'site', related:['other', 'site', 'other', 'third'], revision:1, action:'publish'});
+  assert.deepEqual((await request(handler, '/api/posts?id=linked')).body.related, ['other', 'third']);
+  for (const related of ['other', ['Bad Id'], Array.from({length:11}, (_, i) => 'p' + i)])
+    await assert.rejects(data.save('linked', {...draft, related, revision:2}), {status:400});
 });

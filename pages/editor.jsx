@@ -9,7 +9,7 @@ import { categoryTree } from '../lib/categories';
 
 const RichEditor = dynamic(() => import('../components/RichEditor'), { ssr: false });
 
-const fresh = () => ({ id:crypto.randomUUID(), revision:0, title:'', summary:'', tagText:'', category:'', project:'', body:'', live:false });
+const fresh = () => ({ id:crypto.randomUUID(), revision:0, title:'', summary:'', tagText:'', category:'', project:'', related:[], body:'', live:false });
 // Keep a choice that no longer exists only while the list is unknown; a failed load must not erase it.
 const existing = (list, value) => !list || list.some(item => item.id === value) ? value || '' : '';
 
@@ -31,6 +31,8 @@ function Studio() {
   const projects = projectState.data ?? [];
   const categoryValue = doc ? existing(categoryState.data?.items, doc.category) : '';
   const projectValue = doc ? existing(projectState.data, doc.project) : '';
+  // Drop related projects that were deleted, and the series project itself; keep all while the list is unknown.
+  const relatedValue = doc ? (doc.related ?? []).filter(id => id !== projectValue && (!projectState.data || projectState.data.some(item => item.id === id))) : [];
   const router = useRouter();
   // Keep the open item in the address (?id=) so 수정 links and reloads land on it.
   const remember = id => router.replace({ pathname: router.pathname, query: id ? { id } : {} }, undefined, { shallow:true, scroll:false });
@@ -57,7 +59,7 @@ function Studio() {
       let next;
       if (id) {
         const data=await requestJson('/api/editor?id='+encodeURIComponent(id));
-        next={...data, tagText:data.tags.join(', '), category:data.category ?? '', project:data.project ?? ''};
+        next={...data, tagText:data.tags.join(', '), category:data.category ?? '', project:data.project ?? '', related:data.related ?? []};
       } else next=fresh();
       setEditorVersion(version => version + 1);
       setDoc(next);setDirty(false);setPreview(false);setPublishedUrl('');
@@ -70,7 +72,7 @@ function Studio() {
     if (action==='unpublish' && !window.confirm('발행을 취소할까요? 현재 내용은 초안으로 저장되고 방문자에게 보이지 않아요.')) return;
     saving.current=true;setBusy(true);setNotice('');
     try {
-      const payload={ ...doc, tags:doc.tagText.split(',').map(t=>t.trim()).filter(Boolean), category:categoryValue || null, project:projectValue || null, action };
+      const payload={ ...doc, tags:doc.tagText.split(',').map(t=>t.trim()).filter(Boolean), category:categoryValue || null, project:projectValue || null, related:relatedValue, action };
       const saved=await requestJson('/api/editor?id='+encodeURIComponent(doc.id),{
         method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
       });
@@ -116,7 +118,7 @@ function Studio() {
           <a href="/mypage/#categories" target="_blank" rel="noopener">카테고리 관리 ↗</a></span>
           {categoryState.error && <small role="status">카테고리 목록을 불러오지 못했어요.</small>}
         </label>
-        <label>프로젝트<span className="field-row">
+        <label>연재 프로젝트<span className="field-row">
           <select value={projectValue} onChange={e=>update('project',e.target.value)}>
             <option value="">없음</option>
             {projects.map(item => <option key={item.id} value={item.id}>{(item.title || '이름 없는 프로젝트') + (item.live ? '' : ' (임시저장)')}</option>)}
@@ -125,6 +127,12 @@ function Studio() {
           {projectValue && <EpisodeHint id={doc.id} project={(publicProjects.data ?? []).find(item => item.id === projectValue) ?? { id:projectValue, series:[] }} posts={postState.data ?? []} />}
           {projectState.error && <small role="status">프로젝트 목록을 불러오지 못했어요.</small>}
         </label>
+        {projects.some(item => item.id !== projectValue) && <fieldset className="related-projects"><legend>관련 프로젝트 <small>여러 개 고를 수 있어요 · 번호는 붙지 않아요</small></legend>
+          {projects.filter(item => item.id !== projectValue).map(item => <label key={item.id} className="check">
+            <input type="checkbox" checked={relatedValue.includes(item.id)}
+              onChange={e=>update('related', e.target.checked ? [...relatedValue, item.id] : relatedValue.filter(id => id !== item.id))} />
+            {(item.title || '이름 없는 프로젝트') + (item.live ? '' : ' (임시저장)')}</label>)}
+        </fieldset>}
         <label>태그<input value={doc.tagText} onChange={e=>update('tagText',e.target.value)} placeholder="React, 개발 기록" /></label>
         <div className="edit-tabs"><button aria-pressed={!preview} onClick={()=>setPreview(false)}>본문 작성</button>
         <button aria-pressed={preview} onClick={()=>setPreview(true)}>미리보기</button></div>

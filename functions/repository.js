@@ -17,7 +17,12 @@ function content(input) {
     return value;
   };
   const category = reference('category', '카테고리', 40), project = reference('project', '프로젝트', 100);
-  const data = {title: input.title.trim(), summary: input.summary.trim(), body: input.body, tags:[...new Set(input.tags.map(t=>t.trim()).filter(Boolean))], category, project};
+  // Projects the post also concerns, besides the one whose series it belongs to (not numbered).
+  const related = input.related ?? [];
+  if (!Array.isArray(related) || related.length > 10 || related.some(id => typeof id !== 'string' || id.length > 100 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)))
+    throw new BlogError(400, '관련 프로젝트를 확인해 주세요.');
+  const data = {title: input.title.trim(), summary: input.summary.trim(), body: input.body, tags:[...new Set(input.tags.map(t=>t.trim()).filter(Boolean))], category, project,
+    related: [...new Set(related)].filter(id => id !== project)};
   if (input.bodyFormat === 'html') {
     data.body = cleanRichText(input.body);
     data.bodyFormat = 'html';

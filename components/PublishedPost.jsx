@@ -1,6 +1,6 @@
 import Head from 'next/head';
 import Link from 'next/link';
-import { BookOpen, ChevronLeft, ChevronRight, PencilLine } from 'lucide-react';
+import { BookOpen, ChevronLeft, ChevronRight, FolderGit2, PencilLine } from 'lucide-react';
 import { Tags } from './EntryList';
 import ArticleBody from './ArticleBody';
 import { useResource } from '../lib/live';
@@ -18,6 +18,7 @@ export default function PublishedPost({ id }) {
   if (!data) return <section className="narrow page"><p role="status">{error || '글을 불러오는 중…'}</p><Link href="/posts/">글 목록</Link></section>;
   const crumbs = categoryPath(categories, data.category);
   const project = data.project && projects.find(item => item.id === data.project);
+  const related = (data.related ?? []).map(other => projects.find(item => item.id === other)).filter(Boolean);
   const episodes = seriesOf(project, posts);
   const at = episodes.findIndex(post => post.slug === id);
   const episode = episodes[at];
@@ -34,6 +35,8 @@ export default function PublishedPost({ id }) {
         {episode && <strong>{episode.number}편</strong>}</Link>}
       <Tags tags={data.tags} linked /><h1>{data.title}</h1>
       <p>{data.summary}</p><small>{data.date}</small>
+      {related.length > 0 && <div className="related-links"><span>관련 프로젝트</span>
+        {related.map(item => <Link key={item.id} href={item.url}><FolderGit2 size={14} aria-hidden />{item.title}</Link>)}</div>}
     </div>
     {error && <p role="status">최신 내용을 불러오지 못했어요.</p>}
     <ArticleBody bodyFormat={data.bodyFormat} body={data.body} />
