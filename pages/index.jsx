@@ -16,7 +16,7 @@ export default function Home() {
         <p className="intro-copy">{profile.description}</p>
         <div className="actions"><Link className="olive" href="/projects/">프로젝트 보기 ›</Link><Link href="/about/">소개</Link></div>
       </div>
-      <NoteSearch posts={posts} />
+      <NoteSearch posts={posts} projects={projects} />
     </div>
     <div className="section-title"><strong>최근 글</strong><Link href="/posts/">모든 글 ›</Link></div>
     {error && <p role="status">최신 글을 불러오지 못했어요.</p>}

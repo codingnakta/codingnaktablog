@@ -52,6 +52,8 @@ h1 { font-size: clamp(27px,2.4vw,34px); line-height: 1.4; letter-spacing: -.035e
 .result { display: block; padding: 8px 10px; border-radius: 5px; font-size: 14px; }
 .result:first-child, .result:hover { background: #f1f3ee; }
 .result small { display: block; font-size: 12px; }
+.result .kind { font-style: normal; font-size: 11px; font-weight: 600; margin-right: 7px; padding: 1px 6px; border-radius: 4px; background: #eef0eb; color: var(--muted); vertical-align: 1px; }
+.result .kind.project { background: #e3ecf5; color: #2f5d8a; }
 #nohits { padding: 16px 6px; color: var(--muted); font-size: 14px; }
 .section-title { font-size: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--ink); margin-top: 48px; }
 .home .section-title { margin-top: 88px; }
