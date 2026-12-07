@@ -3,10 +3,12 @@ import defaults from '../functions/profile-defaults.json';
 import Link from 'next/link';
 import EntryList from '../components/EntryList';
 import NoteSearch from '../components/NoteSearch';
+import ProjectCards, { featured } from '../components/ProjectCards';
 
 export default function Home() {
   const {data: posts, error} = useResource('/api/posts', []);
   const {data: profile} = useResource('/api/profile', defaults);
+  const {data: projects} = useResource('/api/projects', []);
   return <section className="shell home">
     <div className="hero">
       <div className="intro">
@@ -19,5 +21,9 @@ export default function Home() {
     <div className="section-title"><strong>최근 글</strong><Link href="/posts/">모든 글 ›</Link></div>
     {error && <p role="status">최신 글을 불러오지 못했어요.</p>}
     <EntryList entries={posts.slice(0, 4)} />
+    {projects.length > 0 && <>
+      <div className="section-title"><strong>프로젝트</strong><Link href="/projects/">모든 프로젝트 ›</Link></div>
+      <div className="home-projects"><ProjectCards projects={featured(projects).slice(0, 3)} posts={posts} /></div>
+    </>}
   </section>;
 }
