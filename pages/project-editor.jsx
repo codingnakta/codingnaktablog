@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { FolderGit2 } from 'lucide-react';
+import { FolderGit2, Sparkles } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useResource, requestJson } from '../lib/live';
 import ArticleBody from '../components/ArticleBody';
 import { STATUS_LABELS } from '../lib/projects';
 import GithubImport from '../components/GithubImport';
+import { readRepo, detectStack } from '../lib/github';
+import { githubRepoName, mergeStack } from '../lib/stack';
 
 const RichEditor = dynamic(() => import('../components/RichEditor'), { ssr: false });
 
@@ -23,6 +25,7 @@ function ProjectStudio() {
   const [notice,setNotice] = useState('');
   const [publishedUrl,setPublishedUrl] = useState('');
   const [importing,setImporting] = useState(false);
+  const [finding,setFinding] = useState(false);
   const saving = useRef(false);
   const router = useRouter();
   // Keep the open item in the address (?id=) so 수정 links and reloads land on it.
@@ -60,6 +63,21 @@ function ProjectStudio() {
     setDoc({ ...fresh(), ...fields, fromGithub:true });
     setDirty(true); setPreview(false); setPublishedUrl(''); setImporting(false); remember(null);
     setNotice(`'${fields.title}' 저장소를 불러왔어요. 내용을 확인한 뒤 임시저장하거나 발행해 주세요.`);
+  }
+  async function findStack() {
+    const name = githubRepoName(doc.repoUrl);
+    if (!name || finding) return;
+    setFinding(true); setNotice('');
+    try {
+      const detected = await detectStack(await readRepo(name));
+      const current = doc.tagText.split(',').map(t=>t.trim()).filter(Boolean);
+      const next = mergeStack(current, detected);
+      const added = next.filter(label => !current.includes(label));
+      if (!detected.length) setNotice('저장소에서 알아볼 수 있는 기술을 찾지 못했어요. 직접 입력해 주세요.');
+      else if (next.join(', ') === doc.tagText.trim()) setNotice('기술 스택이 이미 저장소 내용과 같아요.');
+      else { update('tagText', next.join(', ')); setNotice(added.length ? `${added.join(', ')}을(를) 찾아 넣었어요. 확인한 뒤 저장해 주세요.` : '기술 스택을 정리했어요. 확인한 뒤 저장해 주세요.'); }
+    } catch(e) { setNotice(e.message); }
+    finally { setFinding(false); }
   }
   async function save(action) {
     if (saving.current || !doc) return;
@@ -112,7 +130,9 @@ function ProjectStudio() {
           </select></label>
           <label>기간<input value={doc.period} maxLength={40} onChange={e=>update('period',e.target.value)} placeholder="2026.10 – 진행 중" /></label>
         </div>
-        <label>기술 스택<input value={doc.tagText} onChange={e=>update('tagText',e.target.value)} placeholder="Next.js, Firebase" /></label>
+        <div className="stack-field"><label>기술 스택<input value={doc.tagText} onChange={e=>update('tagText',e.target.value)} placeholder="Next.js, Firebase" /></label>
+          {githubRepoName(doc.repoUrl) && <button type="button" disabled={finding} onClick={findStack} title="저장소의 package.json 등을 읽어 React, Vite 같은 기술을 찾아요">
+            <Sparkles size={15} aria-hidden />{finding?'찾는 중…':'저장소에서 찾기'}</button>}</div>
         <div className="field-pair">
           <label>저장소 주소<input type="url" value={doc.repoUrl} maxLength={300} onChange={e=>update('repoUrl',e.target.value)} placeholder="https://github.com/…" /></label>
           <label>사이트 주소<input type="url" value={doc.siteUrl} maxLength={300} onChange={e=>update('siteUrl',e.target.value)} placeholder="https://…" /></label>
