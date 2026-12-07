@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { FolderGit2 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useResource, requestJson } from '../lib/live';
@@ -23,9 +24,13 @@ function ProjectStudio() {
   const [publishedUrl,setPublishedUrl] = useState('');
   const [importing,setImporting] = useState(false);
   const saving = useRef(false);
+  const router = useRouter();
+  // Keep the open item in the address (?id=) so 수정 links and reloads land on it.
+  const remember = id => router.replace({ pathname: router.pathname, query: id ? { id } : {} }, undefined, { shallow:true, scroll:false });
   useEffect(() => {
-    setDoc(fresh());
     requestJson('/api/project-editor').then(setList).catch(e=>setNotice(e.message));
+    const id = new URLSearchParams(location.search).get('id');
+    if (id) open(id); else setDoc(fresh());
   }, []);
   useEffect(() => {
     if (!dirty) return;
@@ -45,14 +50,15 @@ function ProjectStudio() {
       const next = id ? await requestJson('/api/project-editor?id='+encodeURIComponent(id)).then(data => ({...data, tagText:data.tags.join(', ')})) : fresh();
       setEditorVersion(version => version + 1);
       setDoc(next);setDirty(false);setPreview(false);setPublishedUrl('');
-    } catch(e) { setNotice(e.message); }
+      remember(id);
+    } catch(e) { setNotice(e.message); setDoc(current => current ?? fresh()); }
     finally { setBusy(false); }
   }
   function imported(fields) {
     if (dirty && !window.confirm('저장하지 않은 내용을 닫고 GitHub 저장소를 새 프로젝트로 불러올까요?')) return;
     setEditorVersion(version => version + 1);
     setDoc({ ...fresh(), ...fields, fromGithub:true });
-    setDirty(true); setPreview(false); setPublishedUrl(''); setImporting(false);
+    setDirty(true); setPreview(false); setPublishedUrl(''); setImporting(false); remember(null);
     setNotice(`'${fields.title}' 저장소를 불러왔어요. 내용을 확인한 뒤 임시저장하거나 발행해 주세요.`);
   }
   async function save(action) {
@@ -69,6 +75,7 @@ function ProjectStudio() {
       setList(current=>[{id:doc.id,title:doc.title,repoUrl:doc.repoUrl,live:saved.live},...current.filter(item=>item.id!==doc.id)]);
       setNotice(action==='publish'?'프로젝트를 발행했어요.':action==='unpublish'?'발행을 취소하고 초안으로 저장했어요.':'임시저장했어요.');
       setPublishedUrl(action==='publish'?saved.url:'');
+      remember(doc.id);
     } catch(e) {setNotice(e.message);}
     finally {saving.current=false;setBusy(false);}
   }
@@ -80,7 +87,7 @@ function ProjectStudio() {
         method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:doc.revision})
       });
       setList(current=>current.filter(item=>item.id!==doc.id));
-      setDoc(fresh());setDirty(false);setPreview(false);setPublishedUrl('');setNotice('프로젝트를 삭제했어요.');
+      setDoc(fresh());setDirty(false);setPreview(false);setPublishedUrl('');remember(null);setNotice('프로젝트를 삭제했어요.');
     } catch(e) {setNotice(e.message);}
     finally {saving.current=false;setBusy(false);}
   }

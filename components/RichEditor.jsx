@@ -126,6 +126,6 @@ export default function RichEditor({ body, bodyFormat, disabled, onChange, onNor
       <button type="button" onClick={() => {setLinkInput(null); editor.commands.focus();}}>취소</button>
       {error && <span role="alert">{error}</span>}
     </form>}
-    <EditorContent editor={editor} />
+    <EditorContent editor={editor} className="editor-scroll" />
   </div>;
 }

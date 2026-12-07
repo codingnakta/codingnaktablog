@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import dynamic from 'next/dynamic';
 import { useResource, requestJson, useFocusRefresh } from '../lib/live';
 import ArticleBody from '../components/ArticleBody';
@@ -27,9 +28,13 @@ function Studio() {
   const projects = projectState.data ?? [];
   const categoryValue = doc ? existing(categoryState.data?.items, doc.category) : '';
   const projectValue = doc ? existing(projectState.data, doc.project) : '';
+  const router = useRouter();
+  // Keep the open item in the address (?id=) so 수정 links and reloads land on it.
+  const remember = id => router.replace({ pathname: router.pathname, query: id ? { id } : {} }, undefined, { shallow:true, scroll:false });
   useEffect(() => {
-    setDoc(fresh());
     requestJson('/api/editor').then(setList).catch(e=>setNotice(e.message));
+    const id = new URLSearchParams(location.search).get('id');
+    if (id) open(id); else setDoc(fresh());
   }, []);
   useEffect(() => {
     if (!dirty) return;
@@ -53,7 +58,8 @@ function Studio() {
       } else next=fresh();
       setEditorVersion(version => version + 1);
       setDoc(next);setDirty(false);setPreview(false);setPublishedUrl('');
-    } catch(e) { setNotice(e.message); }
+      remember(id);
+    } catch(e) { setNotice(e.message); setDoc(current => current ?? fresh()); }
     finally { setBusy(false); }
   }
   async function save(action) {
@@ -70,6 +76,7 @@ function Studio() {
       setList(current=>[{id:doc.id,title:doc.title,live},...current.filter(item=>item.id!==doc.id)]);
       setNotice(action==='publish'?'발행했어요.':action==='unpublish'?'발행을 취소하고 초안으로 저장했어요.':'임시저장했어요.');
       setPublishedUrl(action==='publish'?saved.url:'');
+      remember(doc.id);
     } catch(e) {setNotice(e.message);}
     finally {saving.current=false;setBusy(false);}
   }
@@ -81,7 +88,7 @@ function Studio() {
         method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:doc.revision})
       });
       setList(current=>current.filter(item=>item.id!==doc.id));
-      setDoc(fresh());setDirty(false);setPreview(false);setPublishedUrl('');setNotice('글을 삭제했어요.');
+      setDoc(fresh());setDirty(false);setPreview(false);setPublishedUrl('');remember(null);setNotice('글을 삭제했어요.');
     } catch(e) {setNotice(e.message);}
     finally {saving.current=false;setBusy(false);}
   }
