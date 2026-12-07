@@ -2,7 +2,8 @@ import { useResource } from '../../lib/live';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import EntryList from '../../components/EntryList';
-import { seriesIndex } from '../../lib/series';
+import { seriesIndex, sortPosts, POST_SORTS } from '../../lib/series';
+import SortTabs from '../../components/SortTabs';
 import { UNCATEGORIZED, categoryPath, categoryScope, categoryTree, postCategory, postsUrl } from '../../lib/categories';
 
 const NO_CATEGORIES = { items: [] };
@@ -24,11 +25,13 @@ export default function Posts() {
   const inCategory = category ? posts.filter(within(category)) : posts;
   const tags = [...new Set(inCategory.flatMap(p => p.tags))].sort();
   const tag = tags.includes(query.tag) ? query.tag : '';
-  const visible = tag ? inCategory.filter(post => post.tags.includes(tag)) : inCategory;
+  const sort = POST_SORTS.some(([key]) => key === query.sort) ? query.sort : 'latest';
+  const keep = sort === 'latest' ? '' : sort;
+  const visible = sortPosts(tag ? inCategory.filter(post => post.tags.includes(tag)) : inCategory, sort, series);
   const label = id => categoryPath(categories, id).map(item => item.name).join(' › ');
   const heading = category === UNCATEGORIZED ? '미분류' : category ? label(category) : '전체 글';
   const uncategorized = categories.length ? count(UNCATEGORIZED) : 0;
-  const item = (id, name, total, description) => <Link href={postsUrl({ category: id })} shallow scroll={false}
+  const item = (id, name, total, description) => <Link href={postsUrl({ category: id, sort: keep })} shallow scroll={false}
     aria-current={id === category ? 'true' : undefined}>
     <span>{name}{description && <em className="category-subtitle">{description}</em>}</span><small>{total}</small></Link>;
   const selected = categories.find(entry => entry.id === category);
@@ -51,10 +54,11 @@ export default function Posts() {
       </nav>}
       <div className="posts-main">
         <nav className="filters" aria-label="글 태그">{['', ...tags].map(value =>
-          <Link key={value} href={postsUrl({ category, tag: value })} shallow scroll={false}
+          <Link key={value} href={postsUrl({ category, tag: value, sort: keep })} shallow scroll={false}
             aria-current={value === tag ? 'true' : undefined}>{value || '모든 태그'}</Link>
         )}</nav>
-        <div className="section-title" aria-live="polite"><strong>{heading}</strong><span>{visible.length}편</span></div>
+        <div className="section-title" aria-live="polite"><strong>{heading} <span>{visible.length}편</span></strong>
+          <SortTabs label="글 정렬" options={POST_SORTS} value={sort} href={key => postsUrl({ category, tag, sort: key === 'latest' ? '' : key })} /></div>
         {subtitle && <p className="category-lead">{subtitle}</p>}
         {error && <p role="status">최신 글을 불러오지 못했어요.</p>}
         <EntryList entries={visible} full series={series} category={post => label(postCategory(categories, post))} />

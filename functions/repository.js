@@ -54,7 +54,7 @@ function records(db) {
         else entries.delete(doc.id);
       }
       const key=editor?'updated':'date';
-      return [...entries.values()].map(({body,...meta})=>meta).sort((a,b)=>b[key].localeCompare(a[key]));
+      return [...entries.values()].map(({body,...meta})=>meta).sort((a,b)=>b[key].localeCompare(a[key]) || (b.at ?? '').localeCompare(a.at ?? ''));
     },
     async read(id, editor) {
       const row=(await articles.doc(id).get()).data(), live=liveEntry(id,row);
