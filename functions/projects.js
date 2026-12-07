@@ -4,7 +4,18 @@ const { BlogError } = require('./repository');
 const STATUSES = ['planning', 'developing', 'ready', 'live', 'paused', 'done', 'ended'];
 // Statuses saved before the detailed list existed.
 const LEGACY = { active: 'developing', paused: 'paused', done: 'done' };
-const withStatus = data => ({ ...data, status: LEGACY[data.status] ?? data.status });
+const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+// Projects saved before series ordering existed have no list: their posts number by date.
+const withStatus = data => ({ ...data, status: LEGACY[data.status] ?? data.status, series: data.series ?? [] });
+
+// The owner's order for the project's series, as post ids. Posts missing from it follow
+// in publishing order, so an empty list means "number them as they were written".
+function seriesOrder(value) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.length > 300 || value.some(id => typeof id !== 'string' || id.length > 100 || !ID.test(id)))
+    throw new BlogError(400, '연재 순서를 확인해 주세요.');
+  return [...new Set(value)];
+}
 
 function link(value) {
   if (value === undefined || value === null || value === '') return '';
@@ -28,7 +39,8 @@ function content(input) {
   const data = {
     title: input.title.trim(), summary: input.summary.trim(), body: cleanRichText(input.body), bodyFormat: 'html',
     tags: [...new Set(input.tags.map(t => t.trim()).filter(Boolean))], status: input.status,
-    period: (input.period ?? '').trim(), repoUrl: link(input.repoUrl), siteUrl: link(input.siteUrl)
+    period: (input.period ?? '').trim(), repoUrl: link(input.repoUrl), siteUrl: link(input.siteUrl),
+    series: seriesOrder(input.series)
   };
   if (input.action === 'publish' && !data.title) throw new BlogError(400, '프로젝트 이름을 입력해 주세요.');
   return data;

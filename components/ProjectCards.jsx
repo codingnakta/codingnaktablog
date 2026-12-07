@@ -17,6 +17,6 @@ export default function ProjectCards({ projects, posts = [] }) {
       <strong>{project.title}</strong>
       {project.summary && <span className="summary">{project.summary}</span>}
       <Tags tags={project.tags} />
-      {postCount(project.id) > 0 && <small className="project-posts">관련 글 {postCount(project.id)}편</small>}
+      {postCount(project.id) > 0 && <small className="project-posts">연재 {postCount(project.id)}편</small>}
     </Link>)}</div>;
 }

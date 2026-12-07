@@ -258,11 +258,25 @@ test('projects saved with the old three statuses read as the detailed ones', asy
 test('project input is validated', async () => {
   const data = projectRecords(memoryDb());
   for (const bad of [{status:'unknown'}, {repoUrl:'javascript:alert(1)'}, {siteUrl:'not a url'}, {period:'x'.repeat(41)},
-    {tags:'Next.js'}, {title:' ', action:'publish'}]) {
+    {tags:'Next.js'}, {title:' ', action:'publish'}, {series:'a'}, {series:['Not An Id']}, {series:[1]}]) {
     await assert.rejects(data.save('bad', {...project, ...bad}), {status:400});
   }
   await data.save('clean', {...project, body:'<p onclick="x()">소개<script>x()</script></p>'});
   assert.ok(!(await data.read('clean', true)).body.includes('script'));
+});
+
+test('a project keeps its series order; older projects read with none', async () => {
+  const db = memoryDb(), data = projectRecords(db);
+  await data.save('s', {...project, series:['third-post', 'first-post', 'third-post'], action:'publish'});
+  assert.deepEqual((await data.read('s')).series, ['third-post', 'first-post']);
+  assert.deepEqual((await data.list())[0].series, ['third-post', 'first-post']);
+  const {series, ...legacy} = project;
+  await data.save('old', {...legacy, action:'publish'});
+  const rows = db.collection('projects').doc('old').rows, row = rows.get('old');
+  const { series: a, ...draft } = row.draft, { series: b, ...published } = row.published;
+  rows.set('old', {...row, draft, published});
+  assert.deepEqual((await data.read('old', true)).series, []);
+  assert.deepEqual((await data.read('old')).series, []);
 });
 
 test('project pages and editor API respect ownership; posts can link a project', async () => {

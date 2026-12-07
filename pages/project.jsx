@@ -5,7 +5,7 @@ import { ExternalLink, FolderGit2, PencilLine } from 'lucide-react';
 import { useResource } from '../lib/live';
 import { StatusBadge } from '../lib/projects';
 import { Tags } from '../components/EntryList';
-import EntryList from '../components/EntryList';
+import { seriesOf } from '../lib/series';
 import ArticleBody from '../components/ArticleBody';
 
 export default function Project() {
@@ -16,7 +16,7 @@ export default function Project() {
   const { data: session } = useResource('/api/session', null);
   if (isReady && !id) return <p className="narrow page">프로젝트 주소를 확인해 주세요.</p>;
   if (!data) return <section className="narrow page"><p role="status">{error || '프로젝트를 불러오는 중…'}</p><Link href="/projects/">프로젝트 목록</Link></section>;
-  const related = posts.filter(post => post.project === id);
+  const related = seriesOf(data, posts);
   const hasBody = data.body.replace(/<[^>]*>/g, '').trim() || /<img\b/i.test(data.body);
   return <article className="narrow page">
     <Head><title>{data.title + ' · CodingNakta'}</title><meta name="description" content={data.summary} /></Head>
@@ -33,8 +33,12 @@ export default function Project() {
       </div>}
     </div>
     {hasBody && <ArticleBody bodyFormat="html" body={data.body} />}
-    <div className="section-title"><strong>이 프로젝트를 다룬 글</strong><span>{related.length}편</span></div>
-    {related.length ? <EntryList entries={related} /> : <p className="empty-note">아직 이 프로젝트에 연결된 글이 없어요.</p>}
+    <div className="section-title"><strong>연재</strong><span>{related.length}편</span></div>
+    {related.length ? <ol className="series-list">{related.map(post => <li key={post.slug}><Link href={post.url}>
+      <b>{post.number}편</b><span className="series-title">{post.title}</span>
+      <time dateTime={post.date}>{post.date.replaceAll('-', '.')}</time>
+      {post.summary && <span className="summary">{post.summary}</span>}</Link></li>)}</ol>
+      : <p className="empty-note">아직 이 프로젝트에 연재한 글이 없어요.</p>}
   </article>;
 }
 Project.title = '프로젝트';

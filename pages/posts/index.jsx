@@ -2,6 +2,7 @@ import { useResource } from '../../lib/live';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import EntryList from '../../components/EntryList';
+import { seriesIndex } from '../../lib/series';
 import { UNCATEGORIZED, categoryPath, categoryScope, categoryTree, postCategory, postsUrl } from '../../lib/categories';
 
 const NO_CATEGORIES = { items: [] };
@@ -9,6 +10,8 @@ const NO_CATEGORIES = { items: [] };
 export default function Posts() {
   const { data: posts, error, loading } = useResource('/api/posts', []);
   const { data: { items: categories } } = useResource('/api/categories', NO_CATEGORIES);
+  const { data: projects } = useResource('/api/projects', []);
+  const series = seriesIndex(projects, posts);
   const { query } = useRouter();
   const within = id => {
     if (id === UNCATEGORIZED) return post => postCategory(categories, post) === null;
@@ -54,7 +57,7 @@ export default function Posts() {
         <div className="section-title" aria-live="polite"><strong>{heading}</strong><span>{visible.length}편</span></div>
         {subtitle && <p className="category-lead">{subtitle}</p>}
         {error && <p role="status">최신 글을 불러오지 못했어요.</p>}
-        <EntryList entries={visible} full category={post => label(postCategory(categories, post))} />
+        <EntryList entries={visible} full series={series} category={post => label(postCategory(categories, post))} />
         {!visible.length && !error && !loading && <p className="empty-note">여기에 해당하는 글이 아직 없어요.</p>}
       </div>
     </div>

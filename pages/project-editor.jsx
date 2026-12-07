@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { FolderGit2, Sparkles } from 'lucide-react';
+import { ArrowDown, ArrowUp, FolderGit2, Sparkles } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { useResource, requestJson } from '../lib/live';
+import { useResource, useFocusRefresh, requestJson } from '../lib/live';
+import { seriesOf, moveTo } from '../lib/series';
 import ArticleBody from '../components/ArticleBody';
 import { STATUS_LABELS } from '../lib/projects';
 import GithubImport from '../components/GithubImport';
@@ -13,7 +14,7 @@ import { githubRepoName, mergeStack } from '../lib/stack';
 const RichEditor = dynamic(() => import('../components/RichEditor'), { ssr: false });
 
 const fresh = () => ({ id:crypto.randomUUID(), revision:0, title:'', summary:'', status:'developing', period:'',
-  tagText:'', repoUrl:'', siteUrl:'', body:'', live:false });
+  tagText:'', repoUrl:'', siteUrl:'', body:'', series:[], live:false });
 
 function ProjectStudio() {
   const [doc,setDoc] = useState(null);
@@ -26,6 +27,8 @@ function ProjectStudio() {
   const [publishedUrl,setPublishedUrl] = useState('');
   const [importing,setImporting] = useState(false);
   const [finding,setFinding] = useState(false);
+  // Published posts, reloaded when the tab regains focus (posts are written in another tab).
+  const postState = useFocusRefresh('/api/posts');
   const saving = useRef(false);
   const router = useRouter();
   // Keep the open item in the address (?id=) so 수정 links and reloads land on it.
@@ -50,7 +53,7 @@ function ProjectStudio() {
     if (saving.current || (dirty && !window.confirm('저장하지 않은 내용을 닫을까요?'))) return;
     setBusy(true);setNotice('');
     try {
-      const next = id ? await requestJson('/api/project-editor?id='+encodeURIComponent(id)).then(data => ({...data, tagText:data.tags.join(', ')})) : fresh();
+      const next = id ? await requestJson('/api/project-editor?id='+encodeURIComponent(id)).then(data => ({...data, tagText:data.tags.join(', '), series:data.series ?? []})) : fresh();
       setEditorVersion(version => version + 1);
       setDoc(next);setDirty(false);setPreview(false);setPublishedUrl('');
       remember(id);
@@ -137,6 +140,7 @@ function ProjectStudio() {
           <label>저장소 주소<input type="url" value={doc.repoUrl} maxLength={300} onChange={e=>update('repoUrl',e.target.value)} placeholder="https://github.com/…" /></label>
           <label>사이트 주소<input type="url" value={doc.siteUrl} maxLength={300} onChange={e=>update('siteUrl',e.target.value)} placeholder="https://…" /></label>
         </div>
+        <SeriesOrder project={doc} posts={postState.data ?? []} onChange={series=>update('series',series)} />
         <div className="edit-tabs"><button aria-pressed={!preview} onClick={()=>setPreview(false)}>소개 작성</button>
         <button aria-pressed={preview} onClick={()=>setPreview(true)}>미리보기</button></div>
         {preview ? <div className="draft-preview"><h2>{doc.title || '이름 없는 프로젝트'}</h2><ArticleBody bodyFormat="html" body={doc.body || '아직 작성한 소개가 없어요.'} /></div> :
@@ -149,6 +153,29 @@ function ProjectStudio() {
       </fieldset></div>}
     </div><p role="status" className="studio-notice">{notice} {publishedUrl && <Link href={publishedUrl}>발행한 프로젝트 보기 ›</Link>}</p>
   </section>;
+}
+
+// The project's posts in series order. Moving one (arrows or typing its number) saves the
+// whole order with the project; "쓴 순서로" clears it so numbers follow publishing dates again.
+function SeriesOrder({ project, posts, onChange }) {
+  const episodes = seriesOf(project, posts);
+  if (!episodes.length) return <div className="series-order"><h2>연재 순서</h2>
+    <p className="empty-note">글쓰기에서 이 프로젝트를 고르고 발행하면, 쓴 순서대로 1편, 2편… 번호가 붙어요.</p></div>;
+  const ids = episodes.map(post => post.slug);
+  const move = (id, position) => onChange(moveTo(ids, id, position));
+  return <div className="series-order"><h2>연재 순서 <small>{episodes.length}편</small></h2>
+    <p className="hint">제목에 숫자를 쓰지 않아도 발행한 순서대로 번호가 붙어요. 번호를 바꾸거나 화살표로 옮긴 뒤 프로젝트를 저장하면 반영돼요.</p>
+    <ol>{episodes.map(post => <li key={post.slug}>
+      <label className="episode-number"><input type="number" min={1} max={episodes.length} defaultValue={post.number} key={post.number}
+        aria-label={post.title + ' 번호'}
+        onBlur={e=>{ const n=Number(e.target.value); if (n && n!==post.number) move(post.slug,n); else e.target.value=post.number; }}
+        onKeyDown={e=>{ if (e.key==='Enter') { e.preventDefault(); e.currentTarget.blur(); } }} />편</label>
+      <span className="episode-title">{post.title}<small>{post.date.replaceAll('-', '.')}</small></span>
+      <button type="button" aria-label="앞으로" disabled={post.number===1} onClick={()=>move(post.slug,post.number-1)}><ArrowUp size={15} aria-hidden /></button>
+      <button type="button" aria-label="뒤로" disabled={post.number===episodes.length} onClick={()=>move(post.slug,post.number+1)}><ArrowDown size={15} aria-hidden /></button>
+    </li>)}</ol>
+    {project.series.length > 0 && <button type="button" className="series-reset" onClick={()=>onChange([])}>쓴 순서로 되돌리기</button>}
+  </div>;
 }
 
 export default function ProjectEditor() {

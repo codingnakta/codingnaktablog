@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import dynamic from 'next/dynamic';
 import { useResource, requestJson, useFocusRefresh } from '../lib/live';
+import { seriesOf } from '../lib/series';
 import ArticleBody from '../components/ArticleBody';
 import { categoryTree } from '../lib/categories';
 
@@ -24,6 +25,8 @@ function Studio() {
   const saving = useRef(false);
   const categoryState = useFocusRefresh('/api/categories');
   const projectState = useFocusRefresh('/api/project-editor');
+  const postState = useFocusRefresh('/api/posts');
+  const publicProjects = useFocusRefresh('/api/projects');
   const categories = categoryState.data?.items ?? [];
   const projects = projectState.data ?? [];
   const categoryValue = doc ? existing(categoryState.data?.items, doc.category) : '';
@@ -119,6 +122,7 @@ function Studio() {
             {projects.map(item => <option key={item.id} value={item.id}>{(item.title || '이름 없는 프로젝트') + (item.live ? '' : ' (임시저장)')}</option>)}
           </select>
           <a href="/project-editor/" target="_blank" rel="noopener">프로젝트 관리 ↗</a></span>
+          {projectValue && <EpisodeHint id={doc.id} project={(publicProjects.data ?? []).find(item => item.id === projectValue) ?? { id:projectValue, series:[] }} posts={postState.data ?? []} />}
           {projectState.error && <small role="status">프로젝트 목록을 불러오지 못했어요.</small>}
         </label>
         <label>태그<input value={doc.tagText} onChange={e=>update('tagText',e.target.value)} placeholder="React, 개발 기록" /></label>
@@ -146,3 +150,10 @@ export default function Editor() {
   return <Studio />;
 }
 Editor.title='글쓰기';
+
+// Shows which episode this post is (or will be) in its project's series.
+function EpisodeHint({ id, project, posts }) {
+  const episodes = seriesOf(project, posts);
+  const mine = episodes.find(post => post.slug === id);
+  return <small className="episode-hint">{mine ? `이 글은 연재 ${mine.number}편이에요.` : `발행하면 연재 ${episodes.length + 1}편이 돼요.`} 순서는 프로젝트 관리에서 바꿀 수 있어요.</small>;
+}

@@ -32,7 +32,8 @@ function content(input) {
 function urlFor(id) { return seedMap.get(id)?.url ?? '/read/?id='+id; }
 function liveEntry(id, row) {
   if (row?.deleted || row?.published === null) return null;
-  return row?.published ? {...row.published,slug:id,url:urlFor(id),date:row.publishedAt.slice(0,10)} : seedMap.get(id);
+  // `at` keeps same-day posts in the order they were first published (series numbering).
+  return row?.published ? {...row.published,slug:id,url:urlFor(id),date:row.publishedAt.slice(0,10),at:row.publishedAt} : seedMap.get(id);
 }
 function records(db) {
   const articles=db.collection('articles');
