@@ -27,17 +27,27 @@ export default function App({ Component, pageProps }) {
       <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="CodingNakta" />
     </Head>
     <a className="skip" href="#main">본문으로 이동</a>
-    <header><div className="shell bar">
-      <Link className="brand" href="/"><img src="/assets/camel.svg" width="26" height="18" alt="" />CodingNakta</Link>
-      <nav aria-label="주 메뉴">{navigation.map(([slug, label]) =>
-        <Link key={slug} href={'/' + slug + '/'} aria-current={section === slug ? 'page' : undefined}>{label}</Link>
-      )}{session?.owner && <Link className="write-link" href={create[0]}>{create[1]}</Link>}
+    <header><div className="shell masthead">
+      <nav aria-label="주 메뉴" className="masthead-nav">
+        <div className="side">{navigation.slice(0, 2).map(([slug, label]) =>
+          <Link key={slug} href={'/' + slug + '/'} aria-current={section === slug ? 'page' : undefined}>{label}</Link>)}</div>
+        <Link className="brand" href="/" rel="home"><img src="/assets/camel.svg" width="30" height="21" alt="" />CodingNakta</Link>
+        <div className="side end">{navigation.slice(2).map(([slug, label]) =>
+          <Link key={slug} href={'/' + slug + '/'} aria-current={section === slug ? 'page' : undefined}>{label}</Link>)}
+          {session?.owner && <Link className="write-link" href={create[0]}>{create[1]}</Link>}</div>
       </nav>
     </div></header>
     <main id="main"><Component {...pageProps} /></main>
-    <footer><div className="shell bar"><small>© 2026 CodingNakta</small><span><a href="/feed.xml">RSS</a>{session?.owner && <> · <Link href="/mypage/">마이페이지</Link> · <button className="logout" onClick={async () => {
-      const result = await fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-      if (result.ok) location.assign('/');
-    }}>로그아웃</button></>}{session && !session.owner && <> · <Link href="/login/?next=%2Feditor%2F">관리자 로그인</Link></>}</span></div></footer>
+    <footer><div className="shell site-footer">
+      <div className="footer-name"><Link className="brand" href="/"><img src="/assets/camel.svg" width="26" height="18" alt="" />CodingNakta</Link>
+        <small>코딩낙타의 개발 작업 노트 · © 2026</small></div>
+      <div className="footer-links">{navigation.map(([slug, label]) => <Link key={slug} href={'/' + slug + '/'}>{label}</Link>)}
+        <a href="/feed.xml">RSS</a>
+        {session?.owner && <><Link href="/mypage/">마이페이지</Link><button className="logout" onClick={async () => {
+          const result = await fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+          if (result.ok) location.assign('/');
+        }}>로그아웃</button></>}
+        {session && !session.owner && <Link href="/login/?next=%2Feditor%2F">관리자 로그인</Link>}</div>
+    </div></footer>
   </>;
 }

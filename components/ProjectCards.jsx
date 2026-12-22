@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { StatusBadge } from '../lib/projects';
-import { Tags } from './EntryList';
 
 // Running and in-progress work first, then the rest; newest first within each status.
 const PRIORITY = ['live', 'ready', 'developing', 'planning', 'paused', 'done', 'ended'];
@@ -19,14 +18,15 @@ export function sortProjects(projects, sort, posts = []) {
   return featured(projects);
 }
 
+// The project index: names set large, status and period beside them, the summary and stack under.
 export default function ProjectCards({ projects, posts = [] }) {
   const postCount = id => posts.filter(post => post.project === id).length;
-  return <div className="project-grid">{projects.map(project =>
-    <Link className="project-card" href={project.url} key={project.id}>
-      <span className="project-meta"><StatusBadge status={project.status} />{project.period && <small>{project.period}</small>}</span>
-      <strong>{project.title}</strong>
+  return <ul className="name-index full">{projects.map(project =>
+    <li key={project.id}><Link href={project.url}>
+      <span className="index-name">{project.title}</span>
+      <span className="meta"><StatusBadge status={project.status} />{project.period && <span>{project.period}</span>}
+        {postCount(project.id) > 0 && <span>연재 {postCount(project.id)}편</span>}</span>
       {project.summary && <span className="summary">{project.summary}</span>}
-      <Tags tags={project.tags} />
-      {postCount(project.id) > 0 && <small className="project-posts">연재 {postCount(project.id)}편</small>}
-    </Link>)}</div>;
+      {project.tags.length > 0 && <span className="stack">{project.tags.join(' · ')}</span>}
+    </Link></li>)}</ul>;
 }
