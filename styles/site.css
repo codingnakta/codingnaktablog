@@ -662,3 +662,37 @@ a, .logout { transition: color var(--hover) ease, background-color var(--hover) 
   .next-reads li a, .next-reads-list li a { flex-direction: column; gap: 2px; }
 }
 .colophon time { font-size: inherit; color: inherit; }
+
+/* ==== Anti-slop pass (no-ai-design-slop) ==== */
+/* Post header: one kicker line above the title, date and tags together below it. */
+.kicker { display: flex; flex-wrap: wrap; align-items: baseline; font-size: 14px; }
+.kicker .crumbs { margin: 0; font-size: inherit; }
+.kicker .crumbs + .series-mark::before { content: '·'; margin: 0 8px; color: #8b8f86; font-weight: 400; }
+.kicker .series-mark { display: inline; margin: 0; padding: 0; background: none; font-size: inherit; color: var(--action); font-weight: 600; }
+.post-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0; margin-top: 14px; font-size: 14px; color: var(--muted); }
+.post-facts time { font-size: inherit; }
+.post-facts .chips:not(:empty)::before { content: '·'; margin: 0 8px; color: #8b8f86; }
+.detailhead .post-facts .chips { margin: 0; }
+.related-links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; color: var(--muted); }
+
+/* Project header: links read as links, in the system's underline style. */
+.detailhead .project-meta { margin-bottom: 4px; }
+.detailhead .project-links { margin-top: 18px; }
+
+/* List page titles: a page name, not a poster. */
+.shell.page > h1 { font-size: clamp(30px, 3vw, 42px); }
+
+/* Rows: the date sits on the title line instead of floating beside the summary. */
+@media (min-width: 761px) { .row time { grid-row: 1; align-self: baseline; } }
+
+/* The search window keeps its owner-requested chrome; one quiet shadow instead of a broad glow. */
+.other .window { box-shadow: 0 1px 2px #1c1e190f, 0 8px 18px -14px #1c1e1938; }
+
+/* About: what is being made now, from the project list. */
+.about-now { margin-top: 56px; margin-bottom: 8px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+.about .name-index .index-name { font-size: clamp(22px, 2.4vw, 28px); }
+/* Phones: rows run in one column (title, date, summary, tags) so the summary gets the full width. */
+@media (max-width: 760px) {
+  .row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .row time { grid-column: 1; grid-row: auto; order: 0; }
+}

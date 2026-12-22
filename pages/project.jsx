@@ -2,7 +2,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/router';
-import { ExternalLink, FolderGit2, PencilLine } from 'lucide-react';
+import { PencilLine } from 'lucide-react';
 import { useResource } from '../lib/live';
 import { StatusBadge } from '../lib/projects';
 import { Tags } from '../components/EntryList';
@@ -28,14 +28,14 @@ export default function Project() {
     <div className="detail-top"><Link className="back" href="/projects/">‹ 프로젝트</Link>
       {session?.owner && <Link className="edit-link" href={'/project-editor/?id=' + encodeURIComponent(id)}><PencilLine size={15} aria-hidden />수정</Link>}</div>
     <div className="detailhead">
-      <div className="project-meta"><StatusBadge status={data.status} />{data.period && <small>{data.period}</small>}</div>
+      <div className="project-meta meta"><StatusBadge status={data.status} />{data.period && <span>{data.period}</span>}</div>
       <RevealHeading as="h1">{data.title}</RevealHeading>
       {data.summary && <p>{data.summary}</p>}
       <Tags tags={data.tags} />
-      {(data.repoUrl || data.siteUrl) && <div className="project-links">
-        {data.siteUrl && <a href={data.siteUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} aria-hidden />사이트</a>}
-        {data.repoUrl && <a href={data.repoUrl} target="_blank" rel="noopener noreferrer"><FolderGit2 size={15} aria-hidden />저장소</a>}
-      </div>}
+      {(data.repoUrl || data.siteUrl) && <p className="end-links project-links">
+        {data.siteUrl && <a className="link" href={data.siteUrl} target="_blank" rel="noopener noreferrer">사이트 열기</a>}
+        {data.repoUrl && <a className="link" href={data.repoUrl} target="_blank" rel="noopener noreferrer">GitHub 저장소</a>}
+      </p>}
     </div>
     {hasBody && <ArticleBody bodyFormat="html" body={data.body} />}
     <div className="section-title"><strong>연재 <span>{related.length}편</span></strong>

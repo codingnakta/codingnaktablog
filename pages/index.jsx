@@ -107,11 +107,10 @@ export default function Home() {
       </Link></li>)}</ul>
     </section>}
 
-    <section className="shell closing" aria-labelledby="closing-title">
+    <section className="shell closing" aria-label="블로그 현황">
       <Dunes />
-      <RevealHeading id="closing-title">코딩낙타의 작업 노트</RevealHeading>
       {lead && <p className="colophon">글 {posts.length}편{running.length > 0 && ` · 연재 ${running.length}개`} · 마지막 글 <time dateTime={lead.date}>{day(lead.date)}</time></p>}
-      <p className="end-links"><a className="link" href="/feed.xml">RSS로 새 글 받기</a><Link className="link" href="/about/">소개</Link></p>
+      <p className="end-links"><a className="link" href="/feed.xml">RSS로 새 글 받기</a></p>
     </section>
   </div>;
 }

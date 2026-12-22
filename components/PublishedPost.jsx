@@ -1,6 +1,6 @@
 import Head from 'next/head';
 import Link from 'next/link';
-import { FolderGit2, PencilLine } from 'lucide-react';
+import { PencilLine } from 'lucide-react';
 import { Tags } from './EntryList';
 import ArticleBody from './ArticleBody';
 import { useResource } from '../lib/live';
@@ -28,16 +28,16 @@ export default function PublishedPost({ id }) {
     <div className="detail-top"><Link className="back" href="/posts/">‹ 글 목록</Link>
       {session?.owner && <Link className="edit-link" href={'/editor/?id=' + encodeURIComponent(id)}><PencilLine size={15} aria-hidden />수정</Link>}</div>
     <div className="detailhead">
-      {crumbs.length > 0 && <nav className="crumbs" aria-label="카테고리">
-        {crumbs.map(item =>
-          <Link key={item.id} href={postsUrl({ category: item.id })}>{item.name}</Link>)}
-      </nav>}
-      {project && <Link className="series-mark" href={project.url}>{project.title}
-        {episode && <strong>{episode.number}편</strong>}</Link>}
-      <Tags tags={data.tags} linked /><RevealHeading as="h1">{data.title}</RevealHeading>
-      <p>{data.summary}</p><small><time dateTime={data.date}>{data.date.replaceAll('-', '.')}</time></small>
+      {(crumbs.length > 0 || project) && <div className="kicker">
+        {crumbs.length > 0 && <nav className="crumbs" aria-label="카테고리">{crumbs.map(item =>
+          <Link key={item.id} href={postsUrl({ category: item.id })}>{item.name}</Link>)}</nav>}
+        {project && <Link className="series-mark" href={project.url}>{project.title}{episode && ' ' + episode.number + '편'}</Link>}
+      </div>}
+      <RevealHeading as="h1">{data.title}</RevealHeading>
+      <p>{data.summary}</p>
+      <div className="post-facts"><time dateTime={data.date}>{data.date.replaceAll('-', '.')}</time><Tags tags={data.tags} linked /></div>
       {related.length > 0 && <div className="related-links"><span>관련 프로젝트</span>
-        {related.map(item => <Link key={item.id} href={item.url}><FolderGit2 size={14} aria-hidden />{item.title}</Link>)}</div>}
+        {related.map(item => <Link key={item.id} href={item.url}>{item.title}</Link>)}</div>}
     </div>
     {error && <p role="status">최신 내용을 불러오지 못했어요.</p>}
     <ArticleBody bodyFormat={data.bodyFormat} body={data.body} />
