@@ -13,9 +13,8 @@ export default function NoteSearch({ posts, projects = [] }) {
   ];
   const matches = entries.filter(entry => normalize([entry.title, entry.summary ?? '', ...entry.tags].join(' ')).includes(term));
   return <div className="finder">
-    <div className="panel-label">작업 노트 검색</div>
     <div className="window">
-      <div className="titlebar"><i /><i /><i /><span>codingnakta / notes</span></div>
+      <div className="titlebar"><i /><i /><i /><span>작업 노트 검색</span></div>
       <div className="windowbody">
         <label className="search">
           <span className="glass" aria-hidden="true" />
