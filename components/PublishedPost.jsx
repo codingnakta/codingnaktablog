@@ -6,6 +6,7 @@ import ArticleBody from './ArticleBody';
 import { useResource } from '../lib/live';
 import { categoryPath, postsUrl } from '../lib/categories';
 import { seriesOf } from '../lib/series';
+import { RevealHeading } from './Motion';
 
 const NO_CATEGORIES = { items: [] };
 
@@ -33,7 +34,7 @@ export default function PublishedPost({ id }) {
       </nav>}
       {project && <Link className="series-mark" href={project.url}><BookOpen size={14} aria-hidden />{project.title}
         {episode && <strong>{episode.number}편</strong>}</Link>}
-      <Tags tags={data.tags} linked /><h1>{data.title}</h1>
+      <Tags tags={data.tags} linked /><RevealHeading as="h1">{data.title}</RevealHeading>
       <p>{data.summary}</p><small>{data.date}</small>
       {related.length > 0 && <div className="related-links"><span>관련 프로젝트</span>
         {related.map(item => <Link key={item.id} href={item.url}><FolderGit2 size={14} aria-hidden />{item.title}</Link>)}</div>}

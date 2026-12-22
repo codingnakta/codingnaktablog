@@ -9,6 +9,7 @@ import { Tags } from '../components/EntryList';
 import { seriesOf } from '../lib/series';
 import EntryList from '../components/EntryList';
 import ArticleBody from '../components/ArticleBody';
+import { RevealHeading } from '../components/Motion';
 
 export default function Project() {
   const { query, isReady } = useRouter();
@@ -28,7 +29,7 @@ export default function Project() {
       {session?.owner && <Link className="edit-link" href={'/project-editor/?id=' + encodeURIComponent(id)}><PencilLine size={15} aria-hidden />수정</Link>}</div>
     <div className="detailhead">
       <div className="project-meta"><StatusBadge status={data.status} />{data.period && <small>{data.period}</small>}</div>
-      <h1>{data.title}</h1>
+      <RevealHeading as="h1">{data.title}</RevealHeading>
       {data.summary && <p>{data.summary}</p>}
       <Tags tags={data.tags} />
       {(data.repoUrl || data.siteUrl) && <div className="project-links">

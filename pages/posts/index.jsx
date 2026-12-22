@@ -5,6 +5,7 @@ import EntryList from '../../components/EntryList';
 import { seriesIndex, sortPosts, POST_SORTS } from '../../lib/series';
 import SortTabs from '../../components/SortTabs';
 import { UNCATEGORIZED, categoryPath, categoryScope, categoryTree, postCategory, postsUrl } from '../../lib/categories';
+import { RevealHeading } from '../../components/Motion';
 
 const NO_CATEGORIES = { items: [] };
 
@@ -38,7 +39,7 @@ export default function Posts() {
   const subtitle = selected && !selected.parent ? selected.description : '';
 
   return <section className="shell page">
-    <h1>글</h1><p className="lead">개발하면서 만난 문제와 해결 과정을 기록합니다.</p>
+    <RevealHeading as="h1">글</RevealHeading><p className="lead">개발하면서 만난 문제와 해결 과정을 기록합니다.</p>
     <div className={categories.length ? 'posts-layout' : undefined}>
       {categories.length > 0 && <nav className="category-nav" aria-label="카테고리">
         <h2>카테고리</h2>

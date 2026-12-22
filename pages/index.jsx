@@ -6,6 +6,7 @@ import { categoryPath, categoryScope, categoryTree, postCategory, postsUrl } fro
 import NoteSearch from '../components/NoteSearch';
 import { featured } from '../components/ProjectCards';
 import { StatusBadge } from '../lib/projects';
+import { RevealHeading, useParallax } from '../components/Motion';
 
 const NO_CATEGORIES = { items: [] };
 const day = date => date.replaceAll('-', '.');
@@ -18,6 +19,20 @@ function PostMeta({ post, series, categories }) {
     {episode ? <span className="meta-series">{episode.project.title} {episode.number}편</span> : category && <span>{category}</span>}
     <time dateTime={post.date}>{day(post.date)}</time>
   </span>;
+}
+
+// The closing scene: two dune ridges drift at different speeds while the camel walks along the near crest.
+function Dunes() {
+  const scope = useParallax();
+  return <div className="dunes" ref={scope} aria-hidden="true">
+    <svg className="dune-layer far" data-parallax="-18" viewBox="0 0 1200 140" preserveAspectRatio="none">
+      <path d="M0 92C140 62 260 48 400 66s250 52 390 34 260-58 410-40v88H0z" /></svg>
+    <div className="dune-layer near" data-parallax="26">
+      <svg className="dune" viewBox="0 0 1200 140" preserveAspectRatio="none">
+        <path d="M0 112C150 94 300 85 450 84L800 86C950 88 1080 99 1200 104V140H0z" /></svg>
+      <img className="dune-camel" src="/assets/camel.svg" width="64" height="45" alt="" data-walk="0.1" />
+    </div>
+  </div>;
 }
 
 export default function Home() {
@@ -37,12 +52,12 @@ export default function Home() {
     <section className="shell dispatch" aria-labelledby="home-title">
       {lead && <Link className="lead-story" href={lead.url}>
         <PostMeta post={lead} series={series} categories={categories} />
-        <h2>{lead.title}</h2>
+        <RevealHeading>{lead.title}</RevealHeading>
         {lead.summary && <p>{lead.summary}</p>}
         <span className="read-on">읽기</span>
       </Link>}
       <div className="nameplate">
-        <h1 id="home-title">{profile.headline}</h1>
+        <RevealHeading as="h1" id="home-title">{profile.headline}</RevealHeading>
         <p className="intro-copy">{profile.description}</p>
         <div className="actions"><Link className="btn-primary" href="/posts/">글 읽기</Link><Link className="link" href="/projects/">프로젝트 보기</Link></div>
       </div>
@@ -58,7 +73,7 @@ export default function Home() {
     </section>
 
     {running.length > 0 && <section className="shell band" aria-labelledby="series-title">
-      <div className="band-head"><h2 id="series-title">연재 중</h2><p>프로젝트마다 쓴 순서대로 번호가 붙어요.</p></div>
+      <div className="band-head"><RevealHeading id="series-title">연재 중</RevealHeading><p>프로젝트마다 쓴 순서대로 번호가 붙어요.</p></div>
       <ul className="series-shelf">{running.map(({ project, episodes }) => {
         const latest = episodes[episodes.length - 1];
         return <li key={project.id}>
@@ -74,7 +89,7 @@ export default function Home() {
     </section>}
 
     {projects.length > 0 && <section className="shell band" aria-labelledby="projects-title">
-      <div className="band-head"><h2 id="projects-title">프로젝트</h2><Link className="link" href="/projects/">모든 프로젝트</Link></div>
+      <div className="band-head"><RevealHeading id="projects-title">프로젝트</RevealHeading><Link className="link" href="/projects/">모든 프로젝트</Link></div>
       <ul className="name-index">{featured(projects).slice(0, 5).map(project => {
         const episodes = posts.filter(post => post.project === project.id).length;
         return <li key={project.id}><Link href={project.url}>
@@ -86,7 +101,7 @@ export default function Home() {
     </section>}
 
     {sections.length > 0 && <section className="shell band" aria-labelledby="topics-title">
-      <div className="band-head"><h2 id="topics-title">주제별로 보기</h2><Link className="link" href="/posts/">전체 글</Link></div>
+      <div className="band-head"><RevealHeading id="topics-title">주제별로 보기</RevealHeading><Link className="link" href="/posts/">전체 글</Link></div>
       <ul className="topic-grid">{sections.map(item => <li key={item.id}><Link href={postsUrl({ category: item.id })}>
         <strong>{item.name}</strong>
         {item.description && <span className="summary">{item.description}</span>}
@@ -95,8 +110,8 @@ export default function Home() {
     </section>}
 
     <section className="shell closing" aria-labelledby="closing-title">
-      <img src="/assets/camel.svg" width="56" height="39" alt="" />
-      <h2 id="closing-title">코딩낙타의 작업 노트</h2>
+      <Dunes />
+      <RevealHeading id="closing-title">코딩낙타의 작업 노트</RevealHeading>
       <p>개발하다 멈춰 선 순간과 고친 방법을 적어 둡니다. 새 글은 RSS로 받아 볼 수 있어요.</p>
       <div className="actions"><Link className="btn-primary" href="/about/">소개 읽기</Link><a className="link" href="/feed.xml">RSS 구독</a></div>
     </section>

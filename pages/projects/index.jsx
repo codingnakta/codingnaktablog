@@ -3,6 +3,7 @@ import { useResource } from '../../lib/live';
 import { useRouter } from 'next/router';
 import ProjectCards, { PROJECT_SORTS, sortProjects } from '../../components/ProjectCards';
 import SortTabs from '../../components/SortTabs';
+import { RevealHeading } from '../../components/Motion';
 
 export default function Projects() {
   const { data: projects, error, loading } = useResource('/api/projects', []);
@@ -11,7 +12,7 @@ export default function Projects() {
   const { query } = useRouter();
   const sort = PROJECT_SORTS.some(([key]) => key === query.sort) ? query.sort : 'featured';
   return <section className="shell page">
-    <h1>프로젝트</h1><p className="lead">직접 만든 것들과 그 안에서 내린 결정을 모읍니다.</p>
+    <RevealHeading as="h1">프로젝트</RevealHeading><p className="lead">직접 만든 것들과 그 안에서 내린 결정을 모읍니다.</p>
     {error && <p role="status">프로젝트를 불러오지 못했어요.</p>}
     {projects.length > 1 && <div className="sort-row"><SortTabs label="프로젝트 정렬" options={PROJECT_SORTS} value={sort}
       href={key => '/projects/' + (key === 'featured' ? '' : '?sort=' + key)} /></div>}
