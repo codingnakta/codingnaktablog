@@ -14,3 +14,8 @@ functions/.env*
 firebase-debug*.log
 firestore-debug*.log
 ui-debug*.log
+
+# design skill working files
+.taste-skill/
+.impeccable/
+.claude/settings.local.json
