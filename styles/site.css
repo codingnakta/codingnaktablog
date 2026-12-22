@@ -547,3 +547,56 @@ a.chip:hover { color: var(--ink); }
 .dune-layer .dune { position: absolute; inset: 0; width: 100%; height: 100%; }
 .dune-layer.near path { fill: #e2ddca; }
 .dune-camel { position: absolute; left: 52%; margin-left: -32px; bottom: 39%; width: 64px; height: auto; }
+
+/* ==== Interaction motion (emil-design-eng) ====
+   Small, fast and quiet: colors settle instead of snapping, pressables give under the finger,
+   fields show focus with a soft ring, and the color popover grows from its button.
+   Nothing moves on hover; only press, focus and the popover entrance use transform. */
+:root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --hover: 150ms; --press: 140ms; }
+a, button { -webkit-tap-highlight-color: transparent; }
+
+/* Hover colors */
+a, .logout { transition: color var(--hover) ease, background-color var(--hover) ease, border-color var(--hover) ease, text-decoration-color var(--hover) ease, box-shadow var(--hover) ease; }
+.lead-story h2, .side-stories strong, .shelf-name, .index-name, .topic-grid strong, .rowtitle,
+.about-links strong, .series-list .series-title { transition: color var(--hover) ease; }
+
+/* Menus: the masthead shows a faint underline under the pointer; the current page keeps the ink one. */
+@media (hover: hover) and (pointer: fine) {
+  .masthead-nav .side a:not([aria-current]):not(.write-link):hover { color: var(--ink); box-shadow: inset 0 -2px 0 #1c1e1933; }
+}
+
+/* Press feedback on everything you click as a button. */
+.btn-primary, .write-link, .studio button, .logout, .sort-tabs a, .sort-tabs button, .filters a,
+.edit-link, .project-links a, .series-steps a, .category-nav a {
+  transition: color var(--hover) ease, background-color var(--hover) ease, border-color var(--hover) ease,
+    box-shadow var(--hover) ease, transform var(--press) var(--ease-out);
+}
+.btn-primary:active, .write-link:active, .studio button:active:not(:disabled), .logout:active,
+.sort-tabs a:active, .sort-tabs button:active, .filters a:active, .edit-link:active,
+.project-links a:active, .series-steps a:active, .category-nav a:active { transform: scale(0.97); }
+/* Full-width rows would shift visibly if scaled; they darken instead. */
+.studio aside button:active:not(:disabled), .studio .repo-list button:active { transform: none; background: #eef1e8; }
+.studio .format-tools button:active:not(:disabled), .studio .category-tools button:active:not(:disabled) { transform: scale(0.92); }
+
+/* Fields: a soft ring on keyboard or pointer focus, in place of the browser outline. */
+.studio input, .studio textarea, .studio select, .search, .rich-editor {
+  transition: border-color var(--hover) ease, box-shadow var(--hover) ease;
+}
+.studio input:focus-visible, .studio textarea:focus-visible, .studio select:focus-visible {
+  outline: none; border-color: var(--olive); box-shadow: 0 0 0 3px #5d6b2429;
+}
+.studio label.check input:focus-visible { outline: 2px solid var(--olive); outline-offset: 2px; box-shadow: none; }
+.search:focus-within { border-color: var(--olive); box-shadow: 0 0 0 3px #5d6b2429; }
+.search input::placeholder { color: #6b7168; }
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; cursor: pointer;
+  background: var(--muted); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 3l8 8M11 3l-8 8' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+
+/* The text-color popover scales out of its toolbar button. */
+.studio .color-popover { transform-origin: top left; transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out); }
+@starting-style { .studio .color-popover { opacity: 0; transform: translateY(-4px) scale(0.96); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary:active, .write-link:active, .studio button:active, .logout:active, .sort-tabs a:active, .sort-tabs button:active,
+  .filters a:active, .edit-link:active, .project-links a:active, .series-steps a:active, .category-nav a:active { transform: none; }
+  @starting-style { .studio .color-popover { transform: none; } }
+}
