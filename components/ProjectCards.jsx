@@ -10,7 +10,7 @@ export function featured(projects) {
 
 // The latest of the project's own date and its newest series post: "recently worked on".
 const activity = (project, posts) => posts.reduce((newest, post) => post.project === project.id && post.date > newest ? post.date : newest, project.date);
-export const PROJECT_SORTS = [['featured', '추천순'], ['recent', '최근 활동순'], ['oldest', '오래된순'], ['name', '이름순']];
+export const PROJECT_SORTS = [['featured', '진행 중 먼저'], ['recent', '최근 활동순'], ['oldest', '오래된순'], ['name', '이름순']];
 export function sortProjects(projects, sort, posts = []) {
   if (sort === 'recent') return [...projects].sort((a, b) => activity(b, posts).localeCompare(activity(a, posts)));
   if (sort === 'oldest') return [...projects].sort((a, b) => a.date.localeCompare(b.date));

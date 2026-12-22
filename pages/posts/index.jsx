@@ -45,25 +45,31 @@ export default function Posts() {
         <h2>카테고리</h2>
         <ul>
           <li>{item('', '전체', posts.length)}</li>
-          {categoryTree(categories).map(parent => <li key={parent.id}>
-            {item(parent.id, parent.name, count(parent.id), parent.description)}
-            {parent.children.length > 0 && <ul>{parent.children.map(child =>
-              <li key={child.id}>{item(child.id, child.name, count(child.id))}</li>)}</ul>}
-          </li>)}
+          {categoryTree(categories).filter(parent => count(parent.id) || parent.id === category).map(parent => {
+            const children = parent.children.filter(child => count(child.id) || child.id === category);
+            return <li key={parent.id}>
+              {item(parent.id, parent.name, count(parent.id), parent.description)}
+              {children.length > 0 && <ul>{children.map(child =>
+                <li key={child.id}>{item(child.id, child.name, count(child.id))}</li>)}</ul>}
+            </li>;
+          })}
           {uncategorized > 0 && <li>{item(UNCATEGORIZED, '미분류', uncategorized)}</li>}
         </ul>
       </nav>}
       <div className="posts-main">
-        <nav className="filters" aria-label="글 태그">{['', ...tags].map(value =>
-          <Link key={value} href={postsUrl({ category, tag: value, sort: keep })} shallow scroll={false}
-            aria-current={value === tag ? 'true' : undefined}>{value || '모든 태그'}</Link>
-        )}</nav>
-        <div className="section-title" aria-live="polite"><strong>{heading} <span>{visible.length}편</span></strong>
+        {tags.length > 0 && <details className="tag-filter" open={Boolean(tag) || undefined}>
+          <summary>태그로 좁히기{tag && <b>{tag}</b>}</summary>
+          <nav className="filters" aria-label="글 태그">{['', ...tags].map(value =>
+            <Link key={value} href={postsUrl({ category, tag: value, sort: keep })} shallow scroll={false}
+              aria-current={value === tag ? 'true' : undefined}>{value || '모든 태그'}</Link>
+          )}</nav>
+        </details>}
+        <div className="section-title" aria-live="polite"><strong>{heading}{tag && ' · ' + tag} <span>{visible.length}편</span></strong>
           <SortTabs label="글 정렬" options={POST_SORTS} value={sort} href={key => postsUrl({ category, tag, sort: key === 'latest' ? '' : key })} /></div>
         {subtitle && <p className="category-lead">{subtitle}</p>}
         {error && <p role="status">최신 글을 불러오지 못했어요.</p>}
         <EntryList entries={visible} full series={series} category={post => label(postCategory(categories, post))} />
-        {!visible.length && !error && !loading && <p className="empty-note">여기에 해당하는 글이 아직 없어요.</p>}
+        {!visible.length && !error && !loading && <p className="empty-note">여기에 해당하는 글이 아직 없어요. <Link className="link" href="/posts/">전체 글 보기</Link></p>}
       </div>
     </div>
   </section>;

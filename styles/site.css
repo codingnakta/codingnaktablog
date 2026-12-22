@@ -398,10 +398,8 @@ a.chip:hover { color: var(--ink); }
 .lead-story { grid-area: lead; display: grid; gap: 14px; max-width: 46em; }
 .lead-story h2 { font-size: clamp(30px, 3.4vw, 50px); line-height: 1.22; letter-spacing: -.035em; font-weight: 800; text-wrap: balance; }
 .lead-story p { font-size: clamp(17px, 1.35vw, 20px); line-height: 1.7; color: var(--muted); max-width: 36em; }
-.lead-story .read-on { font-size: 16px; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; text-decoration-color: var(--hair); width: fit-content; }
 .lead-story:hover { color: inherit; }
 .lead-story:hover h2 { color: var(--olive); }
-.lead-story:hover .read-on { text-decoration-color: currentColor; }
 .nameplate { grid-area: name; padding-top: clamp(28px, 3vw, 44px); border-top: 1px solid var(--hair); }
 .nameplate h1 { font-size: clamp(40px, 6vw, 88px); line-height: 1.12; letter-spacing: -.045em; font-weight: 800; text-wrap: balance; }
 .nameplate .intro-copy { margin-top: 22px; font-size: clamp(17px, 1.35vw, 20px); line-height: 1.7; color: var(--muted); max-width: 34em; }
@@ -600,3 +598,67 @@ a, .logout { transition: color var(--hover) ease, background-color var(--hover) 
   .filters a:active, .edit-link:active, .project-links a:active, .series-steps a:active, .category-nav a:active { transform: none; }
   @starting-style { .studio .color-popover { transform: none; } }
 }
+
+/* ==== Polish after the impeccable critique ==== */
+/* Home: the newest post is the largest thing on the page; the slogan reads as a standfirst under it. */
+.dispatch { grid-template-rows: auto 1fr; }
+.nameplate { align-self: start; }
+.lead-story h2 { font-size: clamp(34px, 4.4vw, 64px); line-height: 1.18; }
+.nameplate h1 { font-size: clamp(24px, 2.4vw, 34px); line-height: 1.35; letter-spacing: -.03em; font-weight: 700; }
+.nameplate .intro-copy { margin-top: 12px; font-size: 17px; }
+.band { margin-top: clamp(64px, 7vw, 104px); }
+.band-head h2 { font-size: clamp(24px, 2.4vw, 34px); font-weight: 700; letter-spacing: -.03em; }
+.home .name-index .index-name { font-size: clamp(22px, 2.2vw, 30px); }
+.topic-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.closing { margin-top: clamp(72px, 8vw, 120px); gap: 12px; }
+.closing h2 { font-size: clamp(24px, 2.6vw, 36px); font-weight: 700; letter-spacing: -.03em; }
+.colophon { color: var(--muted); font-size: 16px; font-variant-numeric: tabular-nums; }
+
+/* One heavy voice only: 800 stays on the lead story and page titles; everything else steps down to 700. */
+.index-name, .shelf-name, .topic-grid strong, .about-links strong, .section-title strong { font-weight: 700; }
+.page h1 { font-size: clamp(34px, 3.8vw, 54px); }
+
+/* Project status as plain words; only the two moving states take the accent. */
+.status-badge[class] { color: var(--muted); font-weight: 500; }
+.status-badge[class]::before { display: none; }
+.status-badge.live[class], .status-badge.developing[class] { color: var(--action); font-weight: 600; }
+
+/* Meta lines and tags: the separator trails its item, so a wrapped line never starts with a dot. */
+.meta > * + *::before, .chip + .chip::before { content: none; }
+.meta > *:not(:last-child)::after, .chips > .chip:not(:last-child)::after { content: '·'; margin: 0 8px; color: #8b8f86; }
+
+/* Posts: tags fold away behind one line; the category note meets contrast. */
+.category-subtitle { font-size: 13px; color: var(--muted); }
+.tag-filter { margin-bottom: 4px; }
+.tag-filter summary, .series-nav summary { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; color: var(--muted); font-size: 15px; padding-block: 6px; }
+.tag-filter summary::-webkit-details-marker, .series-nav summary::-webkit-details-marker { display: none; }
+.tag-filter summary::before, .series-nav summary::before { content: ''; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform var(--hover) var(--ease-out); }
+.tag-filter[open] summary::before, .series-nav details[open] summary::before { transform: rotate(45deg); }
+.tag-filter summary:hover, .series-nav summary:hover { color: var(--ink); }
+.tag-filter summary b { color: var(--ink); font-weight: 600; }
+.tag-filter .filters { margin-top: 10px; }
+
+/* Series steps and the end of a post: hairline columns, not boxes. */
+.series-steps a { border: 0; border-top: 1px solid var(--hair); border-radius: 0; padding: 14px 0 0; background: none; }
+.series-steps a:hover { border-color: var(--ink); }
+.next-reads { margin-top: 72px; padding-top: 20px; border-top: 2px solid var(--ink); }
+.series-nav + .next-reads { margin-top: 48px; border-top-width: 1px; border-top-color: var(--hair); }
+.next-reads h2 { font-size: 18px; font-weight: 700; letter-spacing: -.02em; margin-bottom: 6px; }
+.next-reads ul, .next-reads-list { list-style: none; padding: 0; margin: 0 0 20px; }
+.next-reads li a, .next-reads-list li a { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.next-reads li strong, .next-reads-list li strong { font-size: 17px; font-weight: 600; transition: color var(--hover) ease; }
+.next-reads li a:hover, .next-reads-list li a:hover { color: inherit; }
+.next-reads li a:hover strong, .next-reads-list li a:hover strong { color: var(--olive); }
+.next-reads time, .next-reads-list time { flex: none; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.end-links { display: flex; flex-wrap: wrap; gap: 24px; font-size: 15px; }
+.not-found .finder { margin: 32px 0 24px; }
+.not-found .next-reads-list { margin-top: 8px; }
+
+@media (max-width: 640px) {
+  /* Larger tap targets for the small text links. */
+  .masthead-nav .side a, .footer-links a, .footer-links .logout, .shelf-actions a, .other .more,
+  .band-head .link, .end-links a { display: inline-block; padding-block: 10px; }
+  .footer-links { gap: 6px 20px; }
+  .next-reads li a, .next-reads-list li a { flex-direction: column; gap: 2px; }
+}
+.colophon time { font-size: inherit; color: inherit; }

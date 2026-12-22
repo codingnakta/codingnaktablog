@@ -20,7 +20,7 @@ export default function EntryList({ entries, full = false, category, series }) {
       {full && <span className="summary">{entry.summary}</span>}
       <span className="chips">{episode && <span className="chip series-chip">{episode.project.title} {episode.number}편</span>}
         {label && <span className="chip category-chip">{label}</span>}
-        {entry.tags.map(tag => <span key={tag} className="chip">{tag}</span>)}</span>
+        {entry.tags.filter(tag => !label?.split(' › ').includes(tag)).map(tag => <span key={tag} className="chip">{tag}</span>)}</span>
     </Link>;
   });
 }

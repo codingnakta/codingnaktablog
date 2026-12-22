@@ -34,6 +34,7 @@ export default function App({ Component, pageProps }) {
         <Link className="brand" href="/" rel="home"><img src="/assets/camel.svg" width="30" height="21" alt="" />CodingNakta</Link>
         <div className="side end">{navigation.slice(2).map(([slug, label]) =>
           <Link key={slug} href={'/' + slug + '/'} aria-current={section === slug ? 'page' : undefined}>{label}</Link>)}
+          <a href="/feed.xml">RSS</a>
           {session?.owner && <Link className="write-link" href={create[0]}>{create[1]}</Link>}</div>
       </nav>
     </div></header>

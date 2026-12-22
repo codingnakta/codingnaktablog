@@ -104,6 +104,9 @@ function createBlogHandler({auth,db,ownerEmail,isEmulator=false,site=resolve(__d
       return res.sendFile(file,{cacheControl:false});
     } catch(e) {
       if (!(e instanceof BlogError)) console.error('Blog request failed',e.code ?? e.name);
+      // A reader following a stale /posts/, /read/ or /project/ link gets the site's 404 page, not JSON.
+      if (e instanceof BlogError && e.status===404 && !req.path.startsWith('/api/') && ['GET','HEAD'].includes(req.method))
+        return res.status(404).sendFile(resolve(site,'404.html'));
       return res.status(e instanceof BlogError ? e.status : 500).json({error:e instanceof BlogError ? e.message : '잠시 후 다시 시도해 주세요.'});
     }
   };

@@ -50,17 +50,15 @@ export default function Home() {
   return <div className="home">
     {/* Front page: the newest post leads, the name sits under it, other posts run down the side. */}
     <section className="shell dispatch" aria-labelledby="home-title">
+      <div className="nameplate">
+        <RevealHeading as="h1" id="home-title">{profile.headline}</RevealHeading>
+        <p className="intro-copy">{profile.description}</p>
+      </div>
       {lead && <Link className="lead-story" href={lead.url}>
         <PostMeta post={lead} series={series} categories={categories} />
         <RevealHeading>{lead.title}</RevealHeading>
         {lead.summary && <p>{lead.summary}</p>}
-        <span className="read-on">읽기</span>
       </Link>}
-      <div className="nameplate">
-        <RevealHeading as="h1" id="home-title">{profile.headline}</RevealHeading>
-        <p className="intro-copy">{profile.description}</p>
-        <div className="actions"><Link className="btn-primary" href="/posts/">글 읽기</Link><Link className="link" href="/projects/">프로젝트 보기</Link></div>
-      </div>
       <aside className="other" aria-label="다른 글과 검색">
         <NoteSearch posts={posts} projects={projects} />
         {error && <p role="status">최신 글을 불러오지 못했어요.</p>}
@@ -73,7 +71,7 @@ export default function Home() {
     </section>
 
     {running.length > 0 && <section className="shell band" aria-labelledby="series-title">
-      <div className="band-head"><RevealHeading id="series-title">연재 중</RevealHeading><p>프로젝트마다 쓴 순서대로 번호가 붙어요.</p></div>
+      <div className="band-head"><RevealHeading id="series-title">연재 중</RevealHeading><Link className="link" href="/posts/?sort=series">연재순으로 보기</Link></div>
       <ul className="series-shelf">{running.map(({ project, episodes }) => {
         const latest = episodes[episodes.length - 1];
         return <li key={project.id}>
@@ -112,8 +110,8 @@ export default function Home() {
     <section className="shell closing" aria-labelledby="closing-title">
       <Dunes />
       <RevealHeading id="closing-title">코딩낙타의 작업 노트</RevealHeading>
-      <p>개발하다 멈춰 선 순간과 고친 방법을 적어 둡니다. 새 글은 RSS로 받아 볼 수 있어요.</p>
-      <div className="actions"><Link className="btn-primary" href="/about/">소개 읽기</Link><a className="link" href="/feed.xml">RSS 구독</a></div>
+      {lead && <p className="colophon">글 {posts.length}편{running.length > 0 && ` · 연재 ${running.length}개`} · 마지막 글 <time dateTime={lead.date}>{day(lead.date)}</time></p>}
+      <p className="end-links"><a className="link" href="/feed.xml">RSS로 새 글 받기</a><Link className="link" href="/about/">소개</Link></p>
     </section>
   </div>;
 }
